@@ -1,0 +1,22 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="titulo">Aparência</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+      <h:form id="aparencia">
+        <div class="campo">
+          <p:outputLabel for="tema" value="Tema do PrimeFaces"/>
+          <p:selectOneMenu id="tema" value="#{temaBean.tema}" filter="true" filterMatchMode="contains">
+            <f:selectItems value="#{temaBean.temas}"/>
+          </p:selectOneMenu>
+          <small>A escolha vale até você sair.</small>
+        </div>
+        <p:commandButton id="aplicar" value="Aplicar" icon="pi pi-check" action="#{temaBean.aplicar}"/>
+      </h:form>
+    </p:card>
+  </ui:define>
+</ui:composition>

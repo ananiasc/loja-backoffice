@@ -1,0 +1,81 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="titulo">Produtos</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+    <h:form id="lista">
+      <p:growl id="mensagens" globalOnly="true"/>
+
+      <p:commandButton id="novo" value="Novo produto" icon="pi pi-plus"
+                       action="#{produtoBean.novo}" update=":cadastro:campos"
+                       oncomplete="PF('dialogoProduto').show()" process="@this"/>
+
+      <p:dataTable id="tabela" value="#{produtoBean.produtos}" var="produto" rowKey="#{produto.id}"
+                   paginator="true" rows="10" emptyMessage="Nenhum produto cadastrado"
+                   style="margin-top: 1rem">
+        <p:column headerText="Nome" sortBy="#{produto.nome}">
+          <h:outputText value="#{produto.nome}"/>
+        </p:column>
+        <p:column headerText="Preço" sortBy="#{produto.preco}">
+          <h:outputText value="#{produto.preco}">
+            <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
+          </h:outputText>
+        </p:column>
+        <p:column headerText="Quantidade" sortBy="#{produto.quantidade}">
+          <h:outputText value="#{produto.quantidade}"/>
+        </p:column>
+        <p:column headerText="Ações" style="width: 9rem">
+          <div class="app-acoes">
+            <p:commandButton id="editar" icon="pi pi-pencil" title="Editar"
+                             action="#{produtoBean.editar(produto)}" update=":cadastro:campos"
+                             oncomplete="PF('dialogoProduto').show()" process="@this"/>
+            <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
+                             action="#{produtoBean.excluir(produto)}" update="tabela mensagens" process="@this">
+              <p:confirm header="Excluir produto" message="Deseja excluir #{produto.nome}?"
+                         icon="pi pi-exclamation-triangle"/>
+            </p:commandButton>
+          </div>
+        </p:column>
+      </p:dataTable>
+
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+        <p:commandButton value="Excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+      </p:confirmDialog>
+    </h:form>
+    </p:card>
+
+    <p:dialog header="Produto" widgetVar="dialogoProduto" modal="true" resizable="false"
+              responsive="true" width="420">
+      <h:form id="cadastro">
+        <h:panelGroup id="campos" layout="block">
+          <div class="campo">
+            <p:outputLabel for="@next" value="Nome"/>
+            <p:inputText id="nome" value="#{produtoBean.selecionado.nome}"/>
+            <p:message for="nome"/>
+          </div>
+          <div class="campo">
+            <p:outputLabel for="@next" value="Preço"/>
+            <p:inputNumber id="preco" value="#{produtoBean.selecionado.preco}" symbol="R$ "
+                           decimalSeparator="," thousandSeparator="."/>
+            <p:message for="preco"/>
+          </div>
+          <div class="campo">
+            <p:outputLabel for="@next" value="Quantidade"/>
+            <p:inputNumber id="quantidade" value="#{produtoBean.selecionado.quantidade}"
+                           decimalPlaces="0" thousandSeparator="."/>
+            <p:message for="quantidade"/>
+          </div>
+        </h:panelGroup>
+
+        <p:commandButton id="salvar" value="Salvar" icon="pi pi-check" action="#{produtoBean.salvar}"
+                         update="campos :lista:tabela :lista:mensagens"
+                         oncomplete="if (!args.validationFailed) PF('dialogoProduto').hide()"/>
+      </h:form>
+    </p:dialog>
+  </ui:define>
+</ui:composition>

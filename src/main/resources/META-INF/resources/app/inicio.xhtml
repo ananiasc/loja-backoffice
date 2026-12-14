@@ -1,0 +1,41 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="titulo">Início</ui:define>
+  <ui:define name="conteudo">
+    <p class="app-saudacao">Olá, <h:outputText value="#{sessionScope.usuarioLogado}"/>. Este é o resumo do estoque.</p>
+
+    <div class="app-indicadores">
+      <p:card>
+        <span class="indicador-rotulo">Produtos cadastrados</span>
+        <span class="indicador-valor">#{inicioBean.totalProdutos}</span>
+      </p:card>
+      <p:card>
+        <span class="indicador-rotulo">Itens em estoque</span>
+        <span class="indicador-valor">#{inicioBean.itensEmEstoque}</span>
+      </p:card>
+      <p:card>
+        <span class="indicador-rotulo">Valor em estoque</span>
+        <h:outputText value="#{inicioBean.valorEmEstoque}" styleClass="indicador-valor">
+          <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
+        </h:outputText>
+      </p:card>
+    </div>
+
+    <p:card>
+      <f:facet name="title">Estoque baixo</f:facet>
+      <p:dataTable id="estoqueBaixo" value="#{inicioBean.estoqueBaixo}" var="produto"
+                   emptyMessage="Nenhum produto com estoque baixo">
+        <p:column headerText="Nome">#{produto.nome}</p:column>
+        <p:column headerText="Quantidade">
+          <p:tag value="#{produto.quantidade}" severity="warning"/>
+        </p:column>
+      </p:dataTable>
+      <p:linkButton value="Ver produtos" icon="pi pi-arrow-right" outcome="/app/produtos"
+                    styleClass="ui-button-flat app-ver-mais"/>
+    </p:card>
+  </ui:define>
+</ui:composition>

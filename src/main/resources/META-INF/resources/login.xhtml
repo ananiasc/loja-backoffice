@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="primefaces">
+<f:view locale="pt_BR" contentType="text/html;charset=UTF-8" encoding="UTF-8">
+  <h:head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Entrar | LojaBackoffice</title>
+    <h:outputStylesheet library="app" name="app.css"/>
+  </h:head>
+  <h:body styleClass="login">
+    <p:card styleClass="login-cartao">
+      <div class="login-marca">
+        <i class="pi pi-box" aria-hidden="true"/>
+        <h1>LojaBackoffice</h1>
+        <p>Use qualquer usuário e senha</p>
+      </div>
+      <h:form id="login">
+        <div class="campo">
+          <p:outputLabel for="usuario" value="Usuário"/>
+          <p:inputText id="usuario" value="#{loginBean.usuario}" autocomplete="username"/>
+          <p:message for="usuario"/>
+        </div>
+        <div class="campo">
+          <p:outputLabel for="senha" value="Senha"/>
+          <p:password id="senha" value="#{loginBean.senha}" toggleMask="true" autocomplete="current-password"/>
+          <p:message for="senha"/>
+        </div>
+        <p:commandButton id="entrar" value="Entrar" icon="pi pi-sign-in" action="#{loginBean.entrar}"
+                         update="@form" styleClass="login-entrar"/>
+        <p:focus context="login"/>
+      </h:form>
+    </p:card>
+  </h:body>
+</f:view>
+</html>

@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: loja-backoffice
+
+joinfaces:
+  faces:
+    project-stage: development
+  primefaces:
+    theme: "#{temaBean.tema}"

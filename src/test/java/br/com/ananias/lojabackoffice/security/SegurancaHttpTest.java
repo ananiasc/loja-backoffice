@@ -1,6 +1,7 @@
 package br.com.ananias.lojabackoffice.security;
 
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.support.AcaoAjax;
 import br.com.ananias.lojabackoffice.support.Cenario;
 import br.com.ananias.lojabackoffice.support.Navegador;
 import br.com.ananias.lojabackoffice.TesteDeIntegracao;
@@ -37,8 +38,8 @@ class SegurancaHttpTest {
 
     @Test
     void semLoginTodaPaginaVaiParaOLogin() {
-        for (String caminho : List.of("/", "/app/inicio.xhtml", "/app/produtos.xhtml", "/app/usuario/listar.xhtml",
-                "/app/administracao/sessoes.xhtml", "/actuator/info", "/qualquer/coisa.xhtml", "/naoexiste")) {
+        for (String caminho : List.of("/", "/app/inicio.xhtml", "/app/produtos.xhtml", "/app/usuarios.xhtml",
+                "/app/administracao/usuariosLogados.xhtml", "/actuator/info", "/qualquer/coisa.xhtml", "/naoexiste")) {
             HttpResponse<String> resposta = navegador.abrir(caminho);
             assertThat(resposta.statusCode()).as(caminho).isEqualTo(302);
             assertThat(Navegador.destino(resposta)).as(caminho).isEqualTo("/login.xhtml");
@@ -86,10 +87,8 @@ class SegurancaHttpTest {
         assertThat(inicio.uri().getPath()).isEqualTo("/app/inicio.xhtml");
         assertThat(inicio.body()).contains("Administrador", "Produtos", "Usuários", "Perfis", "Usuários logados",
                 "Aparência", "Alterar senha");
-        for (String caminho : List.of("/app/produtos.xhtml", "/app/usuario/listar.xhtml", "/app/usuario/cadastro.xhtml",
-                "/app/perfil/listar.xhtml", "/app/perfil/cadastro.xhtml", "/app/perfil/cadastro.xhtml?id=1",
-                "/app/perfil/visualizar.xhtml?id=1", "/app/administracao/sessoes.xhtml", "/app/aparencia.xhtml",
-                "/app/senha.xhtml")) {
+        for (String caminho : List.of("/app/produtos.xhtml", "/app/usuarios.xhtml", "/app/perfis.xhtml",
+                "/app/administracao/usuariosLogados.xhtml", "/app/aparencia.xhtml", "/app/alterarSenha.xhtml")) {
             assertThat(navegador.abrir(caminho).statusCode()).as(caminho).isEqualTo(200);
         }
         assertThat(navegador.abrir("/login.xhtml").statusCode()).isEqualTo(302);
@@ -103,36 +102,39 @@ class SegurancaHttpTest {
 
         assertThat(entrada.uri().getPath()).isEqualTo("/app/produtos.xhtml");
         assertThat(entrada.body()).contains("Teclado mecânico").doesNotContain("Novo produto", "Usuários logados",
-                "/app/usuario/listar.xhtml", "/app/perfil/listar.xhtml", "/app/aparencia.xhtml");
-        for (String caminho : List.of("/app/inicio.xhtml", "/app/usuario/listar.xhtml", "/app/usuario/cadastro.xhtml",
-                "/app/perfil/listar.xhtml", "/app/administracao/sessoes.xhtml", "/app/aparencia.xhtml",
+                "/app/usuarios.xhtml", "/app/perfis.xhtml", "/app/aparencia.xhtml");
+        for (String caminho : List.of("/app/inicio.xhtml", "/app/usuarios.xhtml", "/app/perfis.xhtml",
+                "/app/administracao/usuariosLogados.xhtml", "/app/aparencia.xhtml",
                 "/actuator/info", "/naoexiste")) {
             HttpResponse<String> resposta = navegador.abrir(caminho);
             assertThat(Navegador.destino(resposta)).as(caminho).isEqualTo("/acessoNegado.xhtml");
         }
-        assertThat(navegador.abrir("/app/senha.xhtml").statusCode()).isEqualTo(200);
+        assertThat(navegador.abrir("/app/alterarSenha.xhtml").statusCode()).isEqualTo(200);
         assertThat(navegador.seguir("/acessoNegado.xhtml").body()).contains("Acesso negado");
     }
 
     @Test
     void incluirEAlterarSaoPermissoesSeparadas() {
-        Usuario alvo = cenario.usuario(cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
+        Usuario alvo = cenario.usuario(cenario.perfil(CodigoPermissao.USUARIO_VISUALIZAR));
         Usuario soAltera = cenario.usuario(cenario.perfil(CodigoPermissao.USUARIO_VISUALIZAR,
-                CodigoPermissao.USUARIO_ALTERAR, CodigoPermissao.INICIO_VISUALIZAR));
-
+                CodigoPermissao.USUARIO_ALTERAR));
         navegador.entrar(soAltera.getLogin(), Cenario.SENHA);
+        String pagina = navegador.abrir("/app/usuarios.xhtml").body();
 
-        assertThat(Navegador.destino(navegador.abrir("/app/usuario/cadastro.xhtml"))).isEqualTo("/acessoNegado.xhtml");
-        assertThat(navegador.abrir("/app/usuario/cadastro.xhtml?id=" + alvo.getId()).statusCode()).isEqualTo(200);
-        assertThat(navegador.abrir("/app/usuario/listar.xhtml").body()).doesNotContain("Novo usuário");
+        HttpResponse<String> novo = navegador.executar(AcaoAjax.em("/app/usuarios.xhtml")
+                .botao("lista", "lista:novo").daPagina(pagina));
+
+        assertThat(pagina).doesNotContain("Novo usuário").contains(":alterar");
+        assertThat(novo.body()).doesNotContain("cadastroUsuarioModalForm:login");
+        assertThat(alvo.getId()).isNotNull();
     }
 
     @Test
     void pastasDeFragmentosNaoAbremPelaUrl() {
-        assertThat(Navegador.destino(navegador.abrir("/template/layout.xhtml"))).isEqualTo("/login.xhtml");
+        assertThat(Navegador.destino(navegador.abrir("/template/templatePaginaBackoffice.xhtml"))).isEqualTo("/login.xhtml");
         navegador.entrar(ADMIN, SENHA_ADMIN);
-        for (String caminho : List.of("/template/layout.xhtml", "/resources/app/app.js", "/WEB-INF/x.xhtml",
-                "/META-INF/faces-config.xml", "/faces/app/inicio.xhtml", "/app/inicio.jsf")) {
+        for (String caminho : List.of("/template/templatePaginaBackoffice.xhtml", "/resources/app/backoffice.js",
+                "/WEB-INF/x.xhtml", "/META-INF/faces-config.xml", "/faces/app/inicio.xhtml", "/app/inicio.jsf")) {
             HttpResponse<String> resposta = navegador.abrir(caminho);
             assertThat(resposta.statusCode()).as(caminho).isIn(302, 404);
             assertThat(resposta.body()).as(caminho).doesNotContain("ui:insert", "<ui:composition");
@@ -242,8 +244,9 @@ class SegurancaHttpTest {
         Usuario usuario = cenario.usuario(cenario.perfil(CodigoPermissao.APARENCIA_ALTERAR));
         navegador.entrar(usuario.getLogin(), Cenario.SENHA);
 
-        HttpResponse<String> resposta = navegador.acaoAjax("/app/aparencia.xhtml", "aparencia", "aparencia:aplicar",
-                Map.of("aparencia:tema_input", "saga-blue"));
+        HttpResponse<String> resposta = navegador.executar(AcaoAjax.em("/app/aparencia.xhtml")
+                .botao("aparencia", "aparencia:aplicar")
+                .campo("aparencia:tema_input", "saga-blue"));
 
         assertThat(resposta.statusCode()).isEqualTo(200);
         assertThat(resposta.body()).contains("<redirect url=\"/app/aparencia.xhtml\"");

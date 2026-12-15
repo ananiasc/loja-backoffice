@@ -1,5 +1,6 @@
 package br.com.ananias.lojabackoffice.service;
 
+import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Produto;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
@@ -26,12 +27,17 @@ class ProdutoServiceTest {
 
     @Test
     void incluiAlteraEExcluiComAsPermissoes() {
-        entrarCom("ROLE_PRODUTO_INCLUIR", "ROLE_PRODUTO_ALTERAR", "ROLE_PRODUTO_EXCLUIR");
-        Produto salvo = service.salvar(new Produto(null, "Webcam", new BigDecimal("199.90"), 3));
+        entrarCom("ROLE_PRODUTO_VISUALIZAR", "ROLE_PRODUTO_INCLUIR", "ROLE_PRODUTO_ALTERAR", "ROLE_PRODUTO_EXCLUIR");
+        Produto novo = service.paraIncluir();
+        novo.setNome("Webcam");
+        novo.setPreco(new BigDecimal("199.90"));
+        novo.setQuantidade(3);
+        Produto salvo = service.incluir(novo);
         assertThat(service.listar()).extracting(Produto::getNome).contains("Webcam");
 
-        salvo.setNome("Webcam HD");
-        service.salvar(salvo);
+        Produto alteracao = service.paraAlterar(salvo.getId());
+        alteracao.setNome("Webcam HD");
+        service.alterar(alteracao);
         assertThat(service.listar()).extracting(Produto::getNome).contains("Webcam HD").doesNotContain("Webcam");
 
         service.excluir(salvo.getId());
@@ -43,9 +49,30 @@ class ProdutoServiceTest {
         entrarCom("ROLE_PRODUTO_VISUALIZAR", "ROLE_PRODUTO_INCLUIR");
         Produto existente = service.listar().getFirst();
 
-        assertThatThrownBy(() -> service.salvar(existente)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.paraAlterar(existente.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.alterar(existente)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.excluir(existente.getId())).isInstanceOf(AccessDeniedException.class);
         assertThat(service.listar()).hasSize(3);
+    }
+
+    @Test
+    void incluirIgnoraOIdVindoDeForaEAlterarExigeRegistroExistente() {
+        entrarCom("ROLE_PRODUTO_VISUALIZAR", "ROLE_PRODUTO_INCLUIR", "ROLE_PRODUTO_ALTERAR");
+        Produto existente = service.listar().getFirst();
+        Produto forjado = service.paraIncluir();
+        forjado.setId(existente.getId());
+        forjado.setNome("Forjado");
+        forjado.setPreco(BigDecimal.ONE);
+        forjado.setQuantidade(1);
+
+        Produto incluido = service.incluir(forjado);
+        assertThat(incluido.getId()).isNotEqualTo(existente.getId());
+        assertThat(service.detalhar(existente.getId()).getNome()).isEqualTo(existente.getNome());
+
+        Produto inexistente = service.paraIncluir();
+        inexistente.setId(9_999L);
+        inexistente.setNome("Fantasma");
+        assertThatThrownBy(() -> service.alterar(inexistente)).isInstanceOf(NegocioException.class);
     }
 
     private static void entrarCom(String... autoridades) {

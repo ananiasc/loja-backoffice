@@ -17,7 +17,7 @@ public class InicioBean {
     private final List<Produto> produtos;
 
     public InicioBean(ProdutoService service) {
-        this.produtos = service.listar();
+        this.produtos = service.listarParaOInicio();
     }
 
     public int getTotalProdutos() {

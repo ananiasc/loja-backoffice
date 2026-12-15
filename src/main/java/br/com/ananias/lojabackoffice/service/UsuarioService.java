@@ -75,7 +75,8 @@ public class UsuarioService {
             return criterios.and(condicoes.toArray(Predicate[]::new));
         };
         return usuarios.findAll(filtro, Sort.by("nome", "login")).stream()
-                .map(usuario -> new UsuarioResumo(usuario, concessao.podeGerir(usuario)))
+                .filter(concessao::podeGerir)
+                .map(usuario -> new UsuarioResumo(usuario))
                 .toList();
     }
 
@@ -83,7 +84,13 @@ public class UsuarioService {
     public UsuarioResumo detalhar(Long id) {
         acesso.exigir(CodigoPermissao.USUARIO_VISUALIZAR);
         Usuario usuario = encontrar(id);
-        return new UsuarioResumo(usuario, concessao.podeGerir(usuario));
+        exigirGerivel(usuario);
+        return new UsuarioResumo(usuario);
+    }
+
+    public UsuarioForm paraIncluir() {
+        acesso.exigir(CodigoPermissao.USUARIO_INCLUIR);
+        return new UsuarioForm();
     }
 
     @Transactional(readOnly = true)
@@ -117,7 +124,9 @@ public class UsuarioService {
         if (usuarioId == null) {
             return List.of();
         }
-        return encontrar(usuarioId).getPerfis().stream()
+        Usuario usuario = encontrar(usuarioId);
+        exigirGerivel(usuario);
+        return usuario.getPerfis().stream()
                 .filter(perfil -> !concessao.podeGerir(perfil))
                 .map(Perfil::getNome)
                 .sorted(Comparator.comparing(String::toLowerCase))
@@ -147,12 +156,12 @@ public class UsuarioService {
 
     public void alterar(UsuarioForm form) {
         acesso.exigir(CodigoPermissao.USUARIO_ALTERAR);
-        validacao.conferir(form);
         Usuario usuario = encontrar(form.getId());
+        exigirGerivel(usuario);
         if (!Objects.equals(usuario.getVersao(), form.getVersao())) {
             throw new NegocioException("Este usuário foi alterado por outra pessoa. Abra-o de novo para continuar.");
         }
-        exigirGerivel(usuario);
+        validacao.conferir(form);
         boolean proprio = usuario.getId().equals(acesso.usuario().map(UsuarioLogado::getId).orElse(null));
         if (proprio && !form.isAtivo()) {
             throw new NegocioException("Você não pode inativar o seu próprio usuário.");

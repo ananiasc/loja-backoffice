@@ -1,0 +1,24 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <p:dialog id="#{nome}" widgetVar="#{nome}" header="#{titulo}" modal="true" responsive="true" resizable="false"
+            draggable="false" closeOnEscape="true" width="#{empty largura ? '36rem' : largura}"
+            styleClass="app-modal">
+    <h:form id="#{nome}Form" styleClass="app-formulario">
+      <h:panelGroup id="corpo" layout="block" styleClass="app-modal-corpo">
+        <p:messages id="mensagens" for="modal" forType="key" closable="true" rendered="#{not empty acao}"/>
+        <ui:insert/>
+      </h:panelGroup>
+      <div class="app-modal-rodape">
+        <p:commandButton id="salvar" value="Salvar" icon="pi pi-check" rendered="#{not empty acao}"
+                         action="#{bean[acao]}" process="@form" update="corpo #{atualizar}"
+                         oncomplete="if (!args.validationFailed) PF('#{nome}').hide()"/>
+        <p:commandButton id="fechar" type="button" icon="pi pi-times"
+                         value="#{empty acao ? 'Fechar' : 'Cancelar'}"
+                         styleClass="ui-button-secondary ui-button-flat" onclick="PF('#{nome}').hide()"/>
+      </div>
+    </h:form>
+  </p:dialog>
+</ui:composition>

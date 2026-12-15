@@ -31,7 +31,7 @@ public final class SegurancaConst {
     public static final String URL_LOGIN = "/login.xhtml";
     public static final String URL_LOGOUT = "/logout";
     public static final String URL_ACESSO_NEGADO = "/acessoNegado.xhtml";
-    public static final String URL_ERRO = "/erro.xhtml";
+    public static final String URL_ERRO = "/paginaDeErro.xhtml";
     public static final String PARAMETRO_USUARIO = "usuario";
     public static final String PARAMETRO_SENHA = "senha";
     public static final String ATRIBUTO_ULTIMO_LOGIN = "LOJA_BO_ULTIMO_LOGIN";

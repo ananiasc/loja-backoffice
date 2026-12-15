@@ -71,18 +71,11 @@ public class Navegador {
                 .build());
     }
 
-    public HttpResponse<String> acaoAjax(String caminho, String formulario, String botao, Map<String, String> campos) {
-        String pagina = abrir(caminho).body();
-        Map<String, String> todos = new LinkedHashMap<>();
-        todos.put("jakarta.faces.partial.ajax", "true");
-        todos.put("jakarta.faces.source", botao);
-        todos.put("jakarta.faces.partial.execute", formulario);
-        todos.put("jakarta.faces.partial.render", formulario);
-        todos.put(botao, botao);
-        todos.put(formulario, formulario);
-        todos.putAll(campos);
-        todos.put("jakarta.faces.ViewState", viewState(pagina));
-        return ajax(caminho, todos);
+    public HttpResponse<String> executar(AcaoAjax acao) {
+        if (acao.getViewState() == null) {
+            acao.daPagina(abrir(acao.getCaminho()).body());
+        }
+        return ajax(acao.getCaminho(), acao.corpo());
     }
 
     public static String csrf(String html) {

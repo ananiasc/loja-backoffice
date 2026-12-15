@@ -1,5 +1,6 @@
 package br.com.ananias.lojabackoffice.service;
 
+import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Produto;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -27,20 +28,61 @@ public class ProdutoService {
     }
 
     public List<Produto> listar() {
+        acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
+        return copias();
+    }
+
+    public List<Produto> listarParaOInicio() {
+        acesso.exigir(CodigoPermissao.INICIO_VISUALIZAR);
+        return copias();
+    }
+
+    private List<Produto> copias() {
         return produtos.values().stream()
                 .sorted(Comparator.comparing(Produto::getId))
                 .map(Produto::copiar)
                 .toList();
     }
 
-    public Produto salvar(Produto produto) {
-        acesso.exigir(produto.getId() == null ? CodigoPermissao.PRODUTO_INCLUIR : CodigoPermissao.PRODUTO_ALTERAR);
+    public Produto detalhar(Long id) {
+        acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
+        return encontrar(id).copiar();
+    }
+
+    public Produto paraIncluir() {
+        acesso.exigir(CodigoPermissao.PRODUTO_INCLUIR);
+        return new Produto();
+    }
+
+    public Produto paraAlterar(Long id) {
+        acesso.exigir(CodigoPermissao.PRODUTO_ALTERAR);
+        return encontrar(id).copiar();
+    }
+
+    public Produto incluir(Produto produto) {
+        acesso.exigir(CodigoPermissao.PRODUTO_INCLUIR);
+        Produto novo = produto.copiar();
+        novo.setId(null);
+        return gravar(novo);
+    }
+
+    public Produto alterar(Produto produto) {
+        acesso.exigir(CodigoPermissao.PRODUTO_ALTERAR);
+        encontrar(produto.getId());
         return gravar(produto);
     }
 
     public void excluir(Long id) {
         acesso.exigir(CodigoPermissao.PRODUTO_EXCLUIR);
+        encontrar(id);
         produtos.remove(id);
+    }
+
+    private Produto encontrar(Long id) {
+        if (id == null || !produtos.containsKey(id)) {
+            throw new NegocioException("Produto não encontrado.");
+        }
+        return produtos.get(id);
     }
 
     private Produto gravar(Produto produto) {

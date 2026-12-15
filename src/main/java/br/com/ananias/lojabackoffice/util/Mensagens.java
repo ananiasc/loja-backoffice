@@ -5,6 +5,8 @@ import jakarta.faces.context.FacesContext;
 
 public final class Mensagens {
 
+    public static final String CHAVE_DO_MODAL = "modal";
+
     private Mensagens() {
     }
 
@@ -14,6 +16,12 @@ public final class Mensagens {
 
     public static void erro(String mensagem) {
         adicionar(FacesMessage.SEVERITY_ERROR, mensagem);
+        FacesContext.getCurrentInstance().validationFailed();
+    }
+
+    public static void erroNoModal(String mensagem) {
+        FacesContext.getCurrentInstance().addMessage(CHAVE_DO_MODAL,
+                new FacesMessage(FacesMessage.SEVERITY_ERROR, mensagem, null));
         FacesContext.getCurrentInstance().validationFailed();
     }
 

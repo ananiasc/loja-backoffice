@@ -1,6 +1,7 @@
 package br.com.ananias.lojabackoffice.service;
 
 import br.com.ananias.lojabackoffice.dto.PerfilForm;
+import br.com.ananias.lojabackoffice.dto.PerfilResumo;
 import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.repository.PerfilRepository;
 import br.com.ananias.lojabackoffice.support.Cenario;
@@ -147,6 +148,23 @@ class PerfilServiceTest {
         servico.alterar(form, List.of("INICIO_VISUALIZAR", "PRODUTO_VISUALIZAR"));
 
         assertThat(registro.getSessionInformation(sessao).isExpired()).isTrue();
+    }
+
+    @Test
+    void quemNaoEAdministradorNaoVePerfilAcimaDasSuasPermissoes() {
+        Usuario operador = cenario.usuario(cenario.perfil(CodigoPermissao.PERFIL_VISUALIZAR,
+                CodigoPermissao.PERFIL_ALTERAR, CodigoPermissao.PRODUTO_VISUALIZAR));
+        Perfil dentro = cenario.perfil(CodigoPermissao.PRODUTO_VISUALIZAR);
+        Perfil acima = cenario.perfil(CodigoPermissao.USUARIO_EXCLUIR);
+        Long administrador = cenario.perfilAdministrador().getId();
+        cenario.comoUsuario(operador);
+
+        assertThat(servico.listar(null)).extracting(PerfilResumo::getId)
+                .contains(dentro.getId()).doesNotContain(acima.getId(), administrador);
+        assertThatThrownBy(() -> servico.detalhar(acima.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.permissoesDe(administrador)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.gruposParaEdicao(acima.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.paraIncluir()).isInstanceOf(AccessDeniedException.class);
     }
 
     private static PerfilForm form(String nome, boolean administrador) {

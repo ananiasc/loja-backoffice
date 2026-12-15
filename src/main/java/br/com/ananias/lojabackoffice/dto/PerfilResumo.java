@@ -1,6 +1,7 @@
 package br.com.ananias.lojabackoffice.dto;
 
 import br.com.ananias.lojabackoffice.model.Perfil;
+import br.com.ananias.lojabackoffice.util.Datas;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
@@ -16,17 +17,15 @@ public class PerfilResumo implements Serializable {
     private final boolean ativo;
     private final boolean administrador;
     private final int quantidadeDePermissoes;
-    private final boolean gerivel;
     private final Instant dataInclusao;
     private final Instant dataAlteracao;
 
-    public PerfilResumo(Perfil perfil, boolean gerivel) {
+    public PerfilResumo(Perfil perfil) {
         this.id = perfil.getId();
         this.nome = perfil.getNome();
         this.ativo = perfil.isAtivo();
         this.administrador = perfil.isAdministrador();
         this.quantidadeDePermissoes = perfil.getPermissoes().size();
-        this.gerivel = gerivel;
         this.dataInclusao = perfil.getDataInclusao();
         this.dataAlteracao = perfil.getDataAlteracao();
     }
@@ -51,15 +50,12 @@ public class PerfilResumo implements Serializable {
         return quantidadeDePermissoes;
     }
 
-    public boolean isGerivel() {
-        return gerivel;
-    }
 
     public Date getDataInclusao() {
-        return dataInclusao == null ? null : Date.from(dataInclusao);
+        return Datas.paraDate(dataInclusao);
     }
 
     public Date getDataAlteracao() {
-        return dataAlteracao == null ? null : Date.from(dataAlteracao);
+        return Datas.paraDate(dataAlteracao);
     }
 }

@@ -2,6 +2,7 @@ package br.com.ananias.lojabackoffice.dto;
 
 import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.model.Perfil;
+import br.com.ananias.lojabackoffice.util.Datas;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -20,19 +21,17 @@ public class UsuarioResumo implements Serializable {
     private final String nome;
     private final boolean ativo;
     private final List<String> perfis;
-    private final boolean gerivel;
     private final Instant dataInclusao;
     private final Instant dataAlteracao;
     private final Instant dataAlteracaoSenha;
 
-    public UsuarioResumo(Usuario usuario, boolean gerivel) {
+    public UsuarioResumo(Usuario usuario) {
         this.id = usuario.getId();
         this.login = usuario.getLogin();
         this.nome = usuario.getNome();
         this.ativo = usuario.isAtivo();
         this.perfis = usuario.getPerfis().stream().map(Perfil::getNome)
                 .sorted(Comparator.comparing(String::toLowerCase)).toList();
-        this.gerivel = gerivel;
         this.dataInclusao = usuario.getDataInclusao();
         this.dataAlteracao = usuario.getDataAlteracao();
         this.dataAlteracaoSenha = usuario.getDataAlteracaoSenha();
@@ -58,19 +57,16 @@ public class UsuarioResumo implements Serializable {
         return perfis;
     }
 
-    public boolean isGerivel() {
-        return gerivel;
-    }
 
     public Date getDataInclusao() {
-        return dataInclusao == null ? null : Date.from(dataInclusao);
+        return Datas.paraDate(dataInclusao);
     }
 
     public Date getDataAlteracao() {
-        return dataAlteracao == null ? null : Date.from(dataAlteracao);
+        return Datas.paraDate(dataAlteracao);
     }
 
     public Date getDataAlteracaoSenha() {
-        return dataAlteracaoSenha == null ? null : Date.from(dataAlteracaoSenha);
+        return Datas.paraDate(dataAlteracaoSenha);
     }
 }

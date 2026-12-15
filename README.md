@@ -53,23 +53,55 @@ Acesse http://localhost:8080 (o backend usa a 8081 e o site a 4200).
 - Cada usuário tem um ou mais perfis. Cada perfil tem permissões, agrupadas por área (Painel, Produtos, Usuários,
   Perfis, Administração). Perfil com **Administrador** marcado passa em todas.
 - O mapa de telas e permissões fica em `security/Pagina.java`. Toda URL fora dele é negada.
-- Incluir e alterar são permissões separadas: a tela de cadastro sem `id` exige incluir; com `id`, alterar.
-- Salvar e excluir conferem a permissão também no serviço, não só no botão.
-- Quem não é administrador só concede permissões que tem e só altera usuários e perfis que não passam das suas.
+- A página de um cadastro exige a permissão de visualizar. Visualizar, incluir, alterar, salvar e excluir são ações
+  ajax na própria página, e cada uma confere no serviço a sua permissão e a concessão sobre o registro, mesmo que o
+  botão esteja oculto ou o POST seja forjado. O registro é sempre recarregado pelo id no servidor.
+- Quem não é administrador só vê, concede, altera e exclui usuários e perfis que não passam das suas permissões.
 - Sempre sobra ao menos um usuário administrador ativo.
 - Trocar a senha, inativar o usuário ou mudar os perfis e as permissões dele encerra as sessões abertas.
 
 ## Telas
 
-- `login.xhtml`, `acessoNegado.xhtml`, `erro.xhtml`
-- `app/inicio.xhtml`, `app/produtos.xhtml`, `app/aparencia.xhtml`
-- `app/usuario/listar.xhtml`, `cadastro.xhtml`, `visualizar.xhtml`
-- `app/perfil/listar.xhtml`, `cadastro.xhtml`, `visualizar.xhtml`
-- `app/administracao/sessoes.xhtml`: usuários logados, com a opção de encerrar a sessão
-- `app/senha.xhtml`: troca da própria senha
+- `login.xhtml`, `acessoNegado.xhtml`, `paginaDeErro.xhtml`
+- `app/inicio.xhtml`, `app/aparencia.xhtml`, `app/alterarSenha.xhtml`
+- `app/produtos.xhtml`, `app/usuarios.xhtml`, `app/perfis.xhtml`: listagem com os modais de visualizar, incluir e
+  alterar
+- `app/administracao/usuariosLogados.xhtml`: usuários logados, com a opção de encerrar a sessão
 
-O layout comum fica em `template/layout.xhtml`, que não abre pela URL. Para criar uma tela, adicione o arquivo em
-`app/`, a permissão em uma migração e em `model/CodigoPermissao`, a entrada em `security/Pagina` e o item no menu.
+Os moldes ficam em `template/` (`templatePaginaBackoffice.xhtml` para as páginas e `templateModalBackoffice.xhtml`
+para os modais), e os modais de cada cadastro em `fragmentos/`. Nenhuma das duas pastas abre pela URL. O estilo e o
+script do painel ficam em `resources/app/backoffice.css` e `backoffice.js`.
+
+O nome de cada arquivo diz de qual componente ele é e é único no projeto; a pasta não conta como parte do nome.
+
+### Fragmentos
+
+- `template/templateModalBackoffice.xhtml`: molde comum dos modais, com cabeçalho, mensagens, corpo e rodapé (Salvar e Cancelar, ou
+  só Fechar). Parâmetros: `nome` (id e `widgetVar` do diálogo; o formulário fica em `<nome>Form`), `titulo`,
+  `largura` (opcional), `bean` e `acao` (o método de salvar; sem eles o modal é só de leitura) e `atualizar` (o que
+  atualizar quando salvar der certo, em geral `:lista:tabela`).
+- `fragmentos/<coisa>/visualizar<Coisa>Modal.xhtml` e `fragmentos/<coisa>/cadastro<Coisa>Modal.xhtml`: só os campos, dentro de
+  `ui:decorate template="/template/templateModalBackoffice.xhtml"`. O mesmo formulário serve para incluir e alterar. O `nome` do modal
+  é o próprio nome do arquivo (`visualizarUsuarioModal`, `cadastroUsuarioModal`), e o formulário fica em
+  `cadastroUsuarioModalForm`.
+
+### Como criar um cadastro novo
+
+1. Permissões `<COISA>_VISUALIZAR`, `_INCLUIR`, `_ALTERAR` e `_EXCLUIR` numa migração nova e em
+   `model/CodigoPermissao`.
+2. Service com `listar`, `detalhar(id)`, `paraIncluir()`, `paraAlterar(id)`, `incluir`, `alterar` e `excluir(id)`.
+   Cada método começa com `acesso.exigir(...)` da sua permissão e recarrega o registro pelo id; `alterar` usa o
+   registro carregado, confere a versão (`@Version`) e só então os dados.
+3. Um bean `@ViewScoped` por página, com o nome da página (`app/produtos.xhtml` → `controller/ProdutosBean`), com
+   a lista, `selecionado` (visualizar) e `form` (incluir e alterar). Ações recebem a linha da tabela e chamam o service pelo id; erro de negócio ao salvar vai
+   para `Mensagens.erroNoModal`, para o modal continuar aberto.
+4. `fragmentos/<coisa>/visualizar<Coisa>Modal.xhtml` e `fragmentos/<coisa>/cadastro<Coisa>Modal.xhtml` com os campos,
+   usando o molde, e com `ui:param name="nome"` igual ao nome do arquivo.
+5. `app/<coisas>.xhtml` com a tabela, os botões (cada um com `rendered` pela permissão), `update` para o diálogo e
+   `oncomplete="if (!args.validationFailed) PF('cadastro<Coisa>Modal').show()"`, e o `ui:include` dos dois fragmentos.
+6. Entrada em `security/Pagina` (exigindo `_VISUALIZAR`), item no menu de
+   `template/templatePaginaBackoffice.xhtml` e, se for o caso, em `Pagina.ORDEM_DE_ENTRADA`.
+7. Testes: o service recusando cada ação sem a permissão e sem a concessão, e a página negada sem `_VISUALIZAR`.
 
 ## Pacotes
 

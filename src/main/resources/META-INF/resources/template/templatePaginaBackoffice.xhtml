@@ -11,8 +11,8 @@
   <h:head>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title><ui:insert name="titulo"/> | LojaBackoffice</title>
-    <h:outputStylesheet library="app" name="app.css"/>
-    <h:outputScript library="app" name="app.js"/>
+    <h:outputStylesheet library="app" name="backoffice.css"/>
+    <h:outputScript library="app" name="backoffice.js"/>
   </h:head>
   <h:body styleClass="app">
     <header class="app-header">
@@ -26,7 +26,7 @@
       <div class="app-sessao">
         <i class="pi pi-user" aria-hidden="true"/>
         <h:outputText id="usuario" value="#{acesso.nome}" title="#{acesso.login}" styleClass="app-usuario"/>
-        <p:linkButton id="alterarSenha" value="Alterar senha" icon="pi pi-key" outcome="/app/senha"
+        <p:linkButton id="alterarSenha" value="Alterar senha" icon="pi pi-key" outcome="/app/alterarSenha"
                       styleClass="ui-button-flat ui-button-secondary app-alterar-senha"/>
         <form id="sair" method="post" action="#{request.contextPath}/logout" class="app-sair">
           <input type="hidden" name="#{_csrf.parameterName}" value="#{_csrf.token}"/>
@@ -51,23 +51,23 @@
                       styleClass="#{view.viewId eq '/app/produtos.xhtml' ? 'app-ativo' : ''}"/>
         </p:submenu>
         <p:submenu label="Acesso"
-                   rendered="#{acesso.pagina('USUARIOS') or acesso.pagina('PERFIS') or acesso.pagina('SESSOES')}">
-          <p:menuitem value="Usuários" icon="pi pi-users" outcome="/app/usuario/listar"
+                   rendered="#{acesso.pagina('USUARIOS') or acesso.pagina('PERFIS') or acesso.pagina('USUARIOS_LOGADOS')}">
+          <p:menuitem value="Usuários" icon="pi pi-users" outcome="/app/usuarios"
                       rendered="#{acesso.pagina('USUARIOS')}"
-                      styleClass="#{view.viewId.startsWith('/app/usuario/') ? 'app-ativo' : ''}"/>
-          <p:menuitem value="Perfis" icon="pi pi-id-card" outcome="/app/perfil/listar"
+                      styleClass="#{view.viewId eq '/app/usuarios.xhtml' ? 'app-ativo' : ''}"/>
+          <p:menuitem value="Perfis" icon="pi pi-id-card" outcome="/app/perfis"
                       rendered="#{acesso.pagina('PERFIS')}"
-                      styleClass="#{view.viewId.startsWith('/app/perfil/') ? 'app-ativo' : ''}"/>
-          <p:menuitem value="Usuários logados" icon="pi pi-desktop" outcome="/app/administracao/sessoes"
-                      rendered="#{acesso.pagina('SESSOES')}"
-                      styleClass="#{view.viewId eq '/app/administracao/sessoes.xhtml' ? 'app-ativo' : ''}"/>
+                      styleClass="#{view.viewId eq '/app/perfis.xhtml' ? 'app-ativo' : ''}"/>
+          <p:menuitem value="Usuários logados" icon="pi pi-desktop" outcome="/app/administracao/usuariosLogados"
+                      rendered="#{acesso.pagina('USUARIOS_LOGADOS')}"
+                      styleClass="#{view.viewId eq '/app/administracao/usuariosLogados.xhtml' ? 'app-ativo' : ''}"/>
         </p:submenu>
         <p:submenu label="Configurações">
           <p:menuitem value="Aparência" icon="pi pi-palette" outcome="/app/aparencia"
                       rendered="#{acesso.pagina('APARENCIA')}"
                       styleClass="#{view.viewId eq '/app/aparencia.xhtml' ? 'app-ativo' : ''}"/>
-          <p:menuitem value="Alterar senha" icon="pi pi-key" outcome="/app/senha"
-                      styleClass="#{view.viewId eq '/app/senha.xhtml' ? 'app-ativo' : ''}"/>
+          <p:menuitem value="Alterar senha" icon="pi pi-key" outcome="/app/alterarSenha"
+                      styleClass="#{view.viewId eq '/app/alterarSenha.xhtml' ? 'app-ativo' : ''}"/>
         </p:submenu>
       </p:menu>
     </nav>

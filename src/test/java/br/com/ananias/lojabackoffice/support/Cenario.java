@@ -94,6 +94,33 @@ public class Cenario {
         return comoUsuario(usuarios.findByLogin(TesteDeIntegracao.ADMIN).orElseThrow());
     }
 
+    public void trocarPerfis(Usuario usuario, Perfil perfil) {
+        transacao.executeWithoutResult(estado -> {
+            Usuario carregado = usuarios.findById(usuario.getId()).orElseThrow();
+            carregado.trocarPerfis(Set.of(perfil));
+        });
+    }
+
+    public void renomear(Usuario usuario, String nome) {
+        transacao.executeWithoutResult(estado -> usuarios.findById(usuario.getId()).orElseThrow().setNome(nome));
+    }
+
+    public void tornarAdministrador(Perfil perfil) {
+        transacao.executeWithoutResult(estado -> perfis.findById(perfil.getId()).orElseThrow().setAdministrador(true));
+    }
+
+    public Perfil recarregar(Perfil perfil) {
+        return transacao.execute(estado -> perfis.findById(perfil.getId()).orElseThrow());
+    }
+
+    public boolean existeUsuario(String login) {
+        return transacao.execute(estado -> usuarios.existsByLogin(login));
+    }
+
+    public boolean existePerfil(Long id) {
+        return transacao.execute(estado -> perfis.existsById(id));
+    }
+
     public Usuario recarregar(Usuario usuario) {
         return transacao.execute(estado -> {
             Usuario carregado = usuarios.buscarComPermissoes(usuario.getId()).orElseThrow();

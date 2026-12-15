@@ -14,19 +14,15 @@ public enum Pagina {
     RAIZ("/", TipoAcesso.AUTENTICADO),
     INICIO("/app/inicio.xhtml", CodigoPermissao.INICIO_VISUALIZAR),
     PRODUTOS("/app/produtos.xhtml", CodigoPermissao.PRODUTO_VISUALIZAR),
-    USUARIOS("/app/usuario/listar.xhtml", CodigoPermissao.USUARIO_VISUALIZAR),
-    VISUALIZAR_USUARIO("/app/usuario/visualizar.xhtml", CodigoPermissao.USUARIO_VISUALIZAR),
-    CADASTRO_USUARIO("/app/usuario/cadastro.xhtml", CodigoPermissao.USUARIO_INCLUIR, CodigoPermissao.USUARIO_ALTERAR),
-    PERFIS("/app/perfil/listar.xhtml", CodigoPermissao.PERFIL_VISUALIZAR),
-    VISUALIZAR_PERFIL("/app/perfil/visualizar.xhtml", CodigoPermissao.PERFIL_VISUALIZAR),
-    CADASTRO_PERFIL("/app/perfil/cadastro.xhtml", CodigoPermissao.PERFIL_INCLUIR, CodigoPermissao.PERFIL_ALTERAR),
-    SESSOES("/app/administracao/sessoes.xhtml", CodigoPermissao.SESSAO_VISUALIZAR),
+    USUARIOS("/app/usuarios.xhtml", CodigoPermissao.USUARIO_VISUALIZAR),
+    PERFIS("/app/perfis.xhtml", CodigoPermissao.PERFIL_VISUALIZAR),
+    USUARIOS_LOGADOS("/app/administracao/usuariosLogados.xhtml", CodigoPermissao.SESSAO_VISUALIZAR),
     APARENCIA("/app/aparencia.xhtml", CodigoPermissao.APARENCIA_ALTERAR),
-    ALTERAR_SENHA("/app/senha.xhtml", TipoAcesso.AUTENTICADO),
+    ALTERAR_SENHA("/app/alterarSenha.xhtml", TipoAcesso.AUTENTICADO),
     MONITORAMENTO("/actuator/**", CodigoPermissao.MONITORAMENTO_VISUALIZAR);
 
     public static final List<Pagina> ORDEM_DE_ENTRADA =
-            List.of(INICIO, PRODUTOS, USUARIOS, PERFIS, SESSOES, APARENCIA, ALTERAR_SENHA);
+            List.of(INICIO, PRODUTOS, USUARIOS, PERFIS, USUARIOS_LOGADOS, APARENCIA, ALTERAR_SENHA);
 
     private final String caminho;
     private final TipoAcesso tipoAcesso;

@@ -1,0 +1,32 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="cadastroProdutoModal"/>
+    <ui:param name="titulo" value="#{produtosBean.tituloDoCadastro}"/>
+    <ui:param name="bean" value="#{produtosBean}"/>
+    <ui:param name="acao" value="salvar"/>
+    <ui:param name="atualizar" value=":lista:tabela"/>
+    <h:panelGroup layout="block" rendered="#{not empty produtosBean.form}">
+      <div class="campo">
+        <p:outputLabel for="nome" value="Nome"/>
+        <p:inputText id="nome" value="#{produtosBean.form.nome}" maxlength="80"/>
+        <p:message for="nome"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="preco" value="Preço"/>
+        <p:inputNumber id="preco" value="#{produtosBean.form.preco}" symbol="R$ " decimalSeparator=","
+                       thousandSeparator="."/>
+        <p:message for="preco"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="quantidade" value="Quantidade"/>
+        <p:inputNumber id="quantidade" value="#{produtosBean.form.quantidade}" decimalPlaces="0"
+                       thousandSeparator="."/>
+        <p:message for="quantidade"/>
+      </div>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

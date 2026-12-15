@@ -303,3 +303,25 @@ h1 {
 .ui-linkbutton a {
   text-decoration: none;
 }
+
+.app-modal .app-modal-corpo {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.app-modal .app-formulario,
+.app-modal form {
+  max-width: none;
+}
+
+.app-modal-rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--app-borda);
+}
+
+.app-marca {
+  margin-left: .5rem;
+}

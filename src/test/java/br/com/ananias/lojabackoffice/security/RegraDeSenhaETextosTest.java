@@ -10,7 +10,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class RegrasTest {
+class RegraDeSenhaETextosTest {
 
     @Test
     void regraDeSenha() {

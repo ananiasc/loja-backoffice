@@ -54,10 +54,10 @@ public class PerfilService {
         if (!Consultas.vazio(texto) && (texto.length() > 60 || Textos.temControle(texto))) {
             throw new NegocioException("Filtro inválido.");
         }
-        String filtro = Consultas.vazio(texto) ? null : texto.strip().toLowerCase(Locale.ROOT);
         return perfis.findAllComPermissoes().stream()
-                .filter(perfil -> filtro == null || perfil.getNome().toLowerCase(Locale.ROOT).contains(filtro))
-                .map(perfil -> new PerfilResumo(perfil, concessao.podeGerir(perfil)))
+                .filter(perfil -> contemNoNome(perfil, texto))
+                .filter(concessao::podeGerir)
+                .map(perfil -> new PerfilResumo(perfil))
                 .toList();
     }
 
@@ -65,13 +65,21 @@ public class PerfilService {
     public PerfilResumo detalhar(Long id) {
         acesso.exigir(CodigoPermissao.PERFIL_VISUALIZAR);
         Perfil perfil = encontrar(id);
-        return new PerfilResumo(perfil, concessao.podeGerir(perfil));
+        exigirGerivel(perfil);
+        return new PerfilResumo(perfil);
+    }
+
+    public PerfilForm paraIncluir() {
+        acesso.exigir(CodigoPermissao.PERFIL_INCLUIR);
+        return new PerfilForm();
     }
 
     @Transactional(readOnly = true)
     public List<GrupoDePermissoes> permissoesDe(Long id) {
         acesso.exigir(CodigoPermissao.PERFIL_VISUALIZAR);
-        Set<String> codigos = encontrar(id).codigos();
+        Perfil perfil = encontrar(id);
+        exigirGerivel(perfil);
+        Set<String> codigos = perfil.codigos();
         return catalogo.grupos(codigos::contains, codigos);
     }
 
@@ -94,7 +102,13 @@ public class PerfilService {
         if (!acesso.tem(CodigoPermissao.PERFIL_INCLUIR) && !acesso.tem(CodigoPermissao.PERFIL_ALTERAR)) {
             throw new AccessDeniedException("Sem permissão de cadastro de perfil");
         }
-        Set<String> selecionados = id == null ? Set.of() : encontrar(id).codigos();
+        Set<String> selecionados = Set.of();
+        if (id != null) {
+            acesso.exigir(CodigoPermissao.PERFIL_ALTERAR);
+            Perfil perfil = encontrar(id);
+            exigirGerivel(perfil);
+            selecionados = perfil.codigos();
+        }
         Set<String> concediveis = concessao.codigosConcediveis();
         return catalogo.grupos(concediveis::contains, selecionados);
     }
@@ -119,12 +133,12 @@ public class PerfilService {
 
     public void alterar(PerfilForm form, Collection<String> codigos) {
         acesso.exigir(CodigoPermissao.PERFIL_ALTERAR);
-        validacao.conferir(form);
         Perfil perfil = encontrar(form.getId());
+        exigirGerivel(perfil);
         if (!Objects.equals(perfil.getVersao(), form.getVersao())) {
             throw new NegocioException("Este perfil foi alterado por outra pessoa. Abra-o de novo para continuar.");
         }
-        exigirGerivel(perfil);
+        validacao.conferir(form);
         if (perfil.isAdministrador() != form.isAdministrador() && !acesso.isAdministrador()) {
             throw new AccessDeniedException("Só administrador altera a marca de administrador");
         }
@@ -158,6 +172,13 @@ public class PerfilService {
         }
         perfis.delete(perfil);
         perfis.flush();
+    }
+
+    private static boolean contemNoNome(Perfil perfil, String texto) {
+        if (Consultas.vazio(texto)) {
+            return true;
+        }
+        return perfil.getNome().toLowerCase(Locale.ROOT).contains(texto.strip().toLowerCase(Locale.ROOT));
     }
 
     private Set<Permissao> permissoesConcediveis(Collection<String> codigos) {

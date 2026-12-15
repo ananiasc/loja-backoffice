@@ -205,6 +205,22 @@ class UsuarioServiceTest {
         assertThatThrownBy(() -> servico.listar("a\u0000", null)).isInstanceOf(NegocioException.class);
     }
 
+    @Test
+    void quemNaoEAdministradorNaoVeUsuarioAcimaDasSuasPermissoes() {
+        Usuario operador = cenario.usuario(cenario.perfil(CodigoPermissao.USUARIO_VISUALIZAR,
+                CodigoPermissao.USUARIO_INCLUIR));
+        Usuario administrador = cenario.usuario(cenario.perfilAdministrador());
+        Usuario acima = cenario.usuario(cenario.perfil(CodigoPermissao.PERFIL_EXCLUIR));
+        cenario.comoUsuario(operador);
+
+        assertThat(servico.listar(null, null)).extracting(UsuarioResumo::getId)
+                .contains(operador.getId()).doesNotContain(administrador.getId(), acima.getId());
+        assertThatThrownBy(() -> servico.detalhar(administrador.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.detalhar(acima.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.perfisFixos(administrador.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThat(servico.paraIncluir().isInclusao()).isTrue();
+    }
+
     private String abrirSessao(Usuario usuario) {
         String id = UUID.randomUUID().toString();
         UsuarioLogado principal = new UsuarioLogado(usuario.getId(), usuario.getLogin(), usuario.getNome(), List.of());

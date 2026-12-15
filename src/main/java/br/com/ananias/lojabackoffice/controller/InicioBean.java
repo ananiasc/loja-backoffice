@@ -1,42 +1,47 @@
 package br.com.ananias.lojabackoffice.controller;
 
+import br.com.ananias.lojabackoffice.dto.EstoqueBaixoFiltroDTO;
+import br.com.ananias.lojabackoffice.lazy.EstoqueBaixoLazyDataModel;
 import br.com.ananias.lojabackoffice.model.Produto;
 import br.com.ananias.lojabackoffice.service.ProdutoService;
+import jakarta.annotation.PostConstruct;
+import jakarta.faces.view.ViewScoped;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.annotation.RequestScope;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
 
 @Component
-@RequestScope
-public class InicioBean {
+@ViewScoped
+@RequiredArgsConstructor
+public class InicioBean implements Serializable {
 
-    private static final int LIMITE_ESTOQUE_BAIXO = 5;
+    @Serial
+    private static final long serialVersionUID = 1L;
 
-    private final List<Produto> produtos;
+    private final transient ProdutoService servico;
 
-    public InicioBean(ProdutoService service) {
-        this.produtos = service.listarParaOInicio();
-    }
+    @Getter
+    private final EstoqueBaixoLazyDataModel estoqueBaixo;
+    @Getter
+    private int totalProdutos;
+    @Getter
+    private int itensEmEstoque;
+    @Getter
+    private BigDecimal valorEmEstoque = BigDecimal.ZERO;
 
-    public int getTotalProdutos() {
-        return produtos.size();
-    }
-
-    public int getItensEmEstoque() {
-        return produtos.stream().mapToInt(Produto::getQuantidade).sum();
-    }
-
-    public BigDecimal getValorEmEstoque() {
-        return produtos.stream()
+    @PostConstruct
+    public void iniciar() {
+        List<Produto> produtos = servico.listarParaOInicio();
+        totalProdutos = produtos.size();
+        itensEmEstoque = produtos.stream().mapToInt(Produto::getQuantidade).sum();
+        valorEmEstoque = produtos.stream()
                 .map(produto -> produto.getPreco().multiply(BigDecimal.valueOf(produto.getQuantidade())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    public List<Produto> getEstoqueBaixo() {
-        return produtos.stream()
-                .filter(produto -> produto.getQuantidade() <= LIMITE_ESTOQUE_BAIXO)
-                .toList();
+        estoqueBaixo.setFiltro(new EstoqueBaixoFiltroDTO());
     }
 }

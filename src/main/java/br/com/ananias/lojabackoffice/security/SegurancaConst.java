@@ -19,8 +19,6 @@ public final class SegurancaConst {
     public static final Duration BLOQUEIO_DA_TROCA_DE_SENHA = Duration.ofMinutes(15);
 
     public static final String MENSAGEM_FALHA = "Usuário ou senha inválidos.";
-    public static final String MENSAGEM_MUITAS_TENTATIVAS =
-            "Muitas tentativas sem sucesso. Aguarde alguns minutos e tente de novo.";
     public static final String MENSAGEM_OCUPADO = "Serviço ocupado. Tente de novo em instantes.";
     public static final String MENSAGEM_TROCA_BLOQUEADA =
             "Muitas tentativas com a senha atual incorreta. Aguarde alguns minutos para tentar de novo.";

@@ -10,13 +10,13 @@
       <h:form id="lista">
         <div class="app-filtros">
           <p:commandButton id="novo" value="Novo produto" icon="pi pi-plus" action="#{produtosBean.novo}"
-                           process="@this" update=":cadastroProdutoModal"
+                           process="@this" update=":cadastroProdutoModal" resetValues="true"
                            oncomplete="if (!args.validationFailed) PF('cadastroProdutoModal').show()"
                            rendered="#{produtosBean.podeIncluir}"/>
         </div>
 
         <p:dataTable id="tabela" value="#{produtosBean.produtos}" var="produto" rowKey="#{produto.id}"
-                     paginator="true" rows="10" emptyMessage="Nenhum produto cadastrado">
+                     lazy="true" paginator="true" rows="10" emptyMessage="Nenhum produto cadastrado">
           <p:column headerText="Nome" sortBy="#{produto.nome}">
             <h:outputText value="#{produto.nome}"/>
           </p:column>
@@ -30,14 +30,17 @@
           </p:column>
           <p:column headerText="Ações" style="width: 10rem">
             <div class="app-acoes">
-              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-secondary"
-                               action="#{produtosBean.visualizar(produto)}" process="@this" update=":visualizarProdutoModal"
+              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-outlined"
+                               action="#{produtosBean.visualizar(produto)}"
+                               process="@this" update=":visualizarProdutoModal" resetValues="true"
                                oncomplete="if (!args.validationFailed) PF('visualizarProdutoModal').show()"/>
               <p:commandButton id="alterar" icon="pi pi-pencil" title="Alterar"
-                               action="#{produtosBean.alterar(produto)}" process="@this" update=":cadastroProdutoModal"
+                               action="#{produtosBean.alterar(produto)}"
+                               process="@this" update=":cadastroProdutoModal" resetValues="true"
                                oncomplete="if (!args.validationFailed) PF('cadastroProdutoModal').show()"
                                rendered="#{produtosBean.podeAlterar}"/>
-              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
+              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir"
+                               styleClass="ui-button-danger ui-button-outlined"
                                action="#{produtosBean.excluir(produto)}" process="@this" update="tabela"
                                rendered="#{produtosBean.podeExcluir}">
                 <p:confirm header="Excluir produto" message="Deseja excluir #{produto.nome}?"
@@ -48,8 +51,8 @@
         </p:dataTable>
 
         <p:confirmDialog global="true" responsive="true">
-          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
-          <p:commandButton value="Excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+          <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
         </p:confirmDialog>
       </h:form>
     </p:card>

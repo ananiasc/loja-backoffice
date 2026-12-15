@@ -1,6 +1,5 @@
 package br.com.ananias.lojabackoffice.security.login;
 
-import br.com.ananias.lojabackoffice.exception.LimiteAtingidoException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -10,7 +9,6 @@ import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ContadorDeTentativasTest {
 
@@ -34,12 +32,12 @@ class ContadorDeTentativasTest {
 
     @Test
     void bloqueiaNoLimiteEDesbloqueiaQuandoAJanelaPassa() {
-        ContadorDeTentativas<String> contador = new ContadorDeTentativas<>(3, Duration.ofMinutes(15), 100, relogio);
+        ContadorDeTentativas<String> contador = new ContadorDeTentativas<>(regra(3, 100), relogio);
         for (int tentativa = 0; tentativa < 3; tentativa++) {
             contador.reservar("a");
         }
 
-        assertThatThrownBy(() -> contador.reservar("a")).isInstanceOf(LimiteAtingidoException.class);
+        assertThat(contador.reservar("a")).isEmpty();
         assertThat(contador.bloqueado("a")).isTrue();
         contador.reservar("b");
 
@@ -50,23 +48,31 @@ class ContadorDeTentativasTest {
 
     @Test
     void reservaDevolvidaNaoConta() {
-        ContadorDeTentativas<String> contador = new ContadorDeTentativas<>(1, Duration.ofMinutes(15), 100, relogio);
+        ContadorDeTentativas<String> contador = new ContadorDeTentativas<>(regra(1, 100), relogio);
 
-        contador.reservar("a").devolver();
+        contador.reservar("a").orElseThrow().devolver();
         contador.reservar("a");
 
-        assertThatThrownBy(() -> contador.reservar("a")).isInstanceOf(LimiteAtingidoException.class);
+        assertThat(contador.reservar("a")).isEmpty();
         contador.limpar("a");
         contador.reservar("a");
     }
 
     @Test
     void limitaAQuantidadeDeChavesEmMemoria() {
-        ContadorDeTentativas<Integer> contador = new ContadorDeTentativas<>(5, Duration.ofMinutes(15), 10, relogio);
+        ContadorDeTentativas<Integer> contador = new ContadorDeTentativas<>(regra(5, 10), relogio);
         for (int chave = 0; chave < 50; chave++) {
             contador.reservar(chave);
         }
 
         assertThat(contador.quantidadeDeEntradas()).isEqualTo(10);
+    }
+
+    private static RegraDeTentativas regra(int limite, int maximoDeEntradas) {
+        RegraDeTentativas regra = new RegraDeTentativas();
+        regra.setLimite(limite);
+        regra.setJanela(Duration.ofMinutes(15));
+        regra.setMaximoDeEntradas(maximoDeEntradas);
+        return regra;
     }
 }

@@ -1,7 +1,7 @@
 package br.com.ananias.lojabackoffice.security;
 
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
-import br.com.ananias.lojabackoffice.util.Textos;
+import br.com.ananias.lojabackoffice.model.Usuario;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -10,7 +10,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class RegraDeSenhaETextosTest {
+class RegraDeSenhaEPaginasTest {
 
     @Test
     void regraDeSenha() {
@@ -24,18 +24,12 @@ class RegraDeSenhaETextosTest {
     }
 
     @Test
-    void caracteresDeControleViramSublinhadoNoLog() {
-        assertThat(Textos.paraLog("adm\nin\u0000\r")).isEqualTo("adm_in__");
-        assertThat(Textos.paraLog("x".repeat(200))).hasSize(81);
-    }
-
-    @Test
     void loginAceitaSoOFormatoCombinado() {
-        assertThat(Textos.loginValido(Textos.normalizarLogin(" Maria.Silva@loja "))).isTrue();
-        assertThat(Textos.loginValido("ab")).isFalse();
-        assertThat(Textos.loginValido("maria silva")).isFalse();
-        assertThat(Textos.loginValido("joão")).isFalse();
-        assertThat(Textos.loginValido("a".repeat(61))).isFalse();
+        assertThat(Usuario.loginValido(Usuario.normalizarLogin(" Maria.Silva@loja "))).isTrue();
+        assertThat(Usuario.loginValido("ab")).isFalse();
+        assertThat(Usuario.loginValido("maria silva")).isFalse();
+        assertThat(Usuario.loginValido("joão")).isFalse();
+        assertThat(Usuario.loginValido("a".repeat(61))).isFalse();
     }
 
     @Test

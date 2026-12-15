@@ -1,16 +1,23 @@
 package br.com.ananias.lojabackoffice.controller;
 
 import br.com.ananias.lojabackoffice.dto.OpcaoPerfil;
+import br.com.ananias.lojabackoffice.dto.UsuarioFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.UsuarioForm;
+import br.com.ananias.lojabackoffice.dto.UsuarioListaDTO;
 import br.com.ananias.lojabackoffice.dto.UsuarioResumo;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
+import br.com.ananias.lojabackoffice.lazy.UsuarioLazyDataModel;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.RegraDeSenha;
 import br.com.ananias.lojabackoffice.service.UsuarioService;
-import br.com.ananias.lojabackoffice.util.Mensagens;
+import br.com.ananias.lojabackoffice.util.jsf.FacesUtil;
+import br.com.ananias.lojabackoffice.util.jsf.UtilMensagens;
 import jakarta.annotation.PostConstruct;
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.view.ViewScoped;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +27,7 @@ import java.util.List;
 
 @Component
 @ViewScoped
+@RequiredArgsConstructor
 public class UsuariosBean implements Serializable {
 
     @Serial
@@ -30,54 +38,59 @@ public class UsuariosBean implements Serializable {
     private final transient UsuarioService servico;
     private final transient Acesso acesso;
 
-    private String texto;
-    private String situacao = "ATIVOS";
-    private List<UsuarioResumo> usuarios = List.of();
+    @Getter
+    private final UsuarioLazyDataModel usuarios;
+    @Getter
+    private UsuarioFiltroDTO filtro;
+    @Getter
     private UsuarioResumo selecionado;
+    @Getter
     private UsuarioForm form;
+    @Getter
     private List<OpcaoPerfil> opcoes = List.of();
+    @Getter
     private List<String> fixos = List.of();
 
-    public UsuariosBean(UsuarioService servico, Acesso acesso) {
-        this.servico = servico;
-        this.acesso = acesso;
-    }
-
     @PostConstruct
-    public void iniciar() {
-        buscar();
+    public void inicializar() {
+        filtro = new UsuarioFiltroDTO();
+        pesquisar();
     }
 
-    public void buscar() {
-        try {
-            usuarios = servico.listar(texto, ativoDoFiltro());
-        } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
-        }
+    public void pesquisar() {
+        usuarios.setFiltro(filtro);
     }
 
-    public void visualizar(UsuarioResumo linha) {
+    public void limpar() {
+        inicializar();
+    }
+
+    public void visualizar(UsuarioListaDTO linha) {
+        selecionado = null;
         try {
             selecionado = servico.detalhar(linha.getId());
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
     }
 
     public void novo() {
+        limparCadastro();
         form = servico.paraIncluir();
         opcoes = servico.opcoesDePerfil();
-        fixos = List.of();
     }
 
-    public void alterar(UsuarioResumo linha) {
+    public void alterar(UsuarioListaDTO linha) {
+        limparCadastro();
         try {
             form = servico.paraAlterar(linha.getId());
             opcoes = servico.opcoesDePerfil();
             fixos = servico.perfisFixos(form.getId());
         } catch (NegocioException e) {
-            form = null;
-            Mensagens.erro(e.getMessage());
+            limparCadastro();
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
     }
 
@@ -87,43 +100,42 @@ public class UsuariosBean implements Serializable {
         }
         try {
             gravar();
-            form = null;
-            buscar();
+            limparCadastro();
         } catch (NegocioException e) {
-            Mensagens.erroNoModal(e.getMessage());
+            UtilMensagens.mensagemComponenteEspecifico(UtilMensagens.COMPONENTE_DO_MODAL, e.getMessage(),
+                    FacesMessage.SEVERITY_ERROR);
+            FacesUtil.validationFailed();
         } catch (OptimisticLockingFailureException e) {
-            Mensagens.erroNoModal(CONFLITO);
+            UtilMensagens.mensagemComponenteEspecifico(UtilMensagens.COMPONENTE_DO_MODAL, CONFLITO,
+                    FacesMessage.SEVERITY_ERROR);
+            FacesUtil.validationFailed();
         }
     }
 
-    public void excluir(UsuarioResumo linha) {
+    public void excluir(UsuarioListaDTO linha) {
         try {
             servico.excluir(linha.getId());
-            Mensagens.info("Usuário excluído.");
+            UtilMensagens.mensagemInfo("Usuário excluído.");
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
-        buscar();
     }
 
     private void gravar() {
         if (form.isInclusao()) {
             servico.incluir(form);
-            Mensagens.info("Usuário incluído.");
+            UtilMensagens.mensagemInfo("Usuário incluído.");
             return;
         }
         servico.alterar(form);
-        Mensagens.info("Usuário alterado.");
+        UtilMensagens.mensagemInfo("Usuário alterado.");
     }
 
-    private Boolean ativoDoFiltro() {
-        if ("ATIVOS".equals(situacao)) {
-            return Boolean.TRUE;
-        }
-        if ("INATIVOS".equals(situacao)) {
-            return Boolean.FALSE;
-        }
-        return null;
+    private void limparCadastro() {
+        form = null;
+        opcoes = List.of();
+        fixos = List.of();
     }
 
     public String getTituloDoCadastro() {
@@ -137,7 +149,10 @@ public class UsuariosBean implements Serializable {
     }
 
     public boolean isMostraSenha() {
-        return form != null && (form.isInclusao() || !form.getLogin().equals(acesso.getLogin()));
+        if (form == null) {
+            return false;
+        }
+        return form.isInclusao() || !form.getLogin().equals(acesso.getLogin());
     }
 
     public String getRotuloDaSenha() {
@@ -147,7 +162,7 @@ public class UsuariosBean implements Serializable {
         return "Nova senha (deixe em branco para manter)";
     }
 
-    public boolean podeExcluir(UsuarioResumo linha) {
+    public boolean podeExcluir(UsuarioListaDTO linha) {
         return isPodeExcluir() && !linha.getLogin().equals(acesso.getLogin());
     }
 
@@ -165,41 +180,5 @@ public class UsuariosBean implements Serializable {
 
     public String getRegraDeSenha() {
         return RegraDeSenha.DESCRICAO;
-    }
-
-    public String getTexto() {
-        return texto;
-    }
-
-    public void setTexto(String texto) {
-        this.texto = texto;
-    }
-
-    public String getSituacao() {
-        return situacao;
-    }
-
-    public void setSituacao(String situacao) {
-        this.situacao = situacao;
-    }
-
-    public List<UsuarioResumo> getUsuarios() {
-        return usuarios;
-    }
-
-    public UsuarioResumo getSelecionado() {
-        return selecionado;
-    }
-
-    public UsuarioForm getForm() {
-        return form;
-    }
-
-    public List<OpcaoPerfil> getOpcoes() {
-        return opcoes;
-    }
-
-    public List<String> getFixos() {
-        return fixos;
     }
 }

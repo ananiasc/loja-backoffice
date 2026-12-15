@@ -86,7 +86,10 @@ public class UsuarioForm implements Serializable {
     }
 
     public void setPerfis(List<Long> perfis) {
-        this.perfis = perfis == null ? new ArrayList<>() : new ArrayList<>(perfis);
+        this.perfis = new ArrayList<>();
+        if (perfis != null) {
+            this.perfis.addAll(perfis);
+        }
     }
 
     public String getSenha() {

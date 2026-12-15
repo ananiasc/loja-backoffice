@@ -1,32 +1,43 @@
 package br.com.ananias.lojabackoffice.service;
 
-import br.com.ananias.lojabackoffice.dto.PerfilForm;
-import br.com.ananias.lojabackoffice.dto.PerfilResumo;
-import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.repository.PerfilRepository;
-import br.com.ananias.lojabackoffice.util.Consultas;
-import br.com.ananias.lojabackoffice.exception.NegocioException;
-import br.com.ananias.lojabackoffice.util.Textos;
-import br.com.ananias.lojabackoffice.util.Validacao;
 import br.com.ananias.lojabackoffice.dto.GrupoDePermissoes;
-import br.com.ananias.lojabackoffice.model.Permissao;
-import br.com.ananias.lojabackoffice.security.Acesso;
+import br.com.ananias.lojabackoffice.dto.PerfilFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.PerfilForm;
+import br.com.ananias.lojabackoffice.dto.PerfilListaDTO;
+import br.com.ananias.lojabackoffice.dto.PerfilResumo;
+import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
-import br.com.ananias.lojabackoffice.security.Concessao;
+import br.com.ananias.lojabackoffice.model.Perfil;
+import br.com.ananias.lojabackoffice.model.Permissao;
+import br.com.ananias.lojabackoffice.repository.PerfilRepository;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
+import br.com.ananias.lojabackoffice.security.Acesso;
+import br.com.ananias.lojabackoffice.security.Concessao;
+import br.com.ananias.lojabackoffice.specifications.OrdenacaoUtil;
+import br.com.ananias.lojabackoffice.specifications.PerfilSpecification;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class PerfilService {
 
     private final PerfilRepository perfis;
@@ -34,31 +45,22 @@ public class PerfilService {
     private final CatalogoDePermissoes catalogo;
     private final Acesso acesso;
     private final Concessao concessao;
-    private final SessoesService sessoes;
-    private final Validacao validacao;
-
-    public PerfilService(PerfilRepository perfis, UsuarioRepository usuarios, CatalogoDePermissoes catalogo,
-                         Acesso acesso, Concessao concessao, SessoesService sessoes, Validacao validacao) {
-        this.perfis = perfis;
-        this.usuarios = usuarios;
-        this.catalogo = catalogo;
-        this.acesso = acesso;
-        this.concessao = concessao;
-        this.sessoes = sessoes;
-        this.validacao = validacao;
-    }
+    private final UsuarioLogadoService sessoes;
+    private final Validator validator;
 
     @Transactional(readOnly = true)
-    public List<PerfilResumo> listar(String texto) {
+    public Page<PerfilListaDTO> buscaPaginada(PerfilFiltroDTO filtro) {
         acesso.exigir(CodigoPermissao.PERFIL_VISUALIZAR);
-        if (!Consultas.vazio(texto) && (texto.length() > 60 || Textos.temControle(texto))) {
-            throw new NegocioException("Filtro inválido.");
+        conferir(filtro);
+        Specification<Perfil> especificacao = PerfilSpecification.build(filtro);
+        if (!acesso.isAdministrador()) {
+            Set<Long> foraDaConcessao = perfis.findAllComPermissoes().stream()
+                    .filter(perfil -> !concessao.podeGerir(perfil))
+                    .map(Perfil::getId)
+                    .collect(Collectors.toSet());
+            especificacao = especificacao.and(PerfilSpecification.foraDe(foraDaConcessao));
         }
-        return perfis.findAllComPermissoes().stream()
-                .filter(perfil -> contemNoNome(perfil, texto))
-                .filter(concessao::podeGerir)
-                .map(perfil -> new PerfilResumo(perfil))
-                .toList();
+        return perfis.findAll(especificacao, paginacao(filtro)).map(PerfilListaDTO::new);
     }
 
     @Transactional(readOnly = true)
@@ -99,7 +101,8 @@ public class PerfilService {
 
     @Transactional(readOnly = true)
     public List<GrupoDePermissoes> gruposParaEdicao(Long id) {
-        if (!acesso.tem(CodigoPermissao.PERFIL_INCLUIR) && !acesso.tem(CodigoPermissao.PERFIL_ALTERAR)) {
+        boolean cadastra = acesso.tem(CodigoPermissao.PERFIL_INCLUIR) || acesso.tem(CodigoPermissao.PERFIL_ALTERAR);
+        if (!cadastra) {
             throw new AccessDeniedException("Sem permissão de cadastro de perfil");
         }
         Set<String> selecionados = Set.of();
@@ -115,7 +118,7 @@ public class PerfilService {
 
     public Long incluir(PerfilForm form, Collection<String> codigos) {
         acesso.exigir(CodigoPermissao.PERFIL_INCLUIR);
-        validacao.conferir(form);
+        conferir(form);
         String nome = form.getNome().strip();
         if (perfis.existeNome(nome, null)) {
             throw new NegocioException("Já existe um perfil com este nome.");
@@ -138,7 +141,7 @@ public class PerfilService {
         if (!Objects.equals(perfil.getVersao(), form.getVersao())) {
             throw new NegocioException("Este perfil foi alterado por outra pessoa. Abra-o de novo para continuar.");
         }
-        validacao.conferir(form);
+        conferir(form);
         if (perfil.isAdministrador() != form.isAdministrador() && !acesso.isAdministrador()) {
             throw new AccessDeniedException("Só administrador altera a marca de administrador");
         }
@@ -174,13 +177,6 @@ public class PerfilService {
         perfis.flush();
     }
 
-    private static boolean contemNoNome(Perfil perfil, String texto) {
-        if (Consultas.vazio(texto)) {
-            return true;
-        }
-        return perfil.getNome().toLowerCase(Locale.ROOT).contains(texto.strip().toLowerCase(Locale.ROOT));
-    }
-
     private Set<Permissao> permissoesConcediveis(Collection<String> codigos) {
         Set<String> pedidos = new HashSet<>(codigos);
         Set<Permissao> encontradas = catalogo.folhas(pedidos);
@@ -204,5 +200,19 @@ public class PerfilService {
         if (!concessao.podeGerir(perfil)) {
             throw new AccessDeniedException("Perfil acima das permissões do operador");
         }
+    }
+
+    private static Pageable paginacao(PerfilFiltroDTO filtro) {
+        Sort ordenacao = OrdenacaoUtil.criar(filtro.getSortBy(), Sort.by("nome"));
+        return PageRequest.of(filtro.getQtdRegistros(), filtro.getPageSize(), ordenacao);
+    }
+
+    private void conferir(Object objeto) {
+        validator.validate(objeto).stream()
+                .min(Comparator.comparing(violacao -> violacao.getPropertyPath().toString()))
+                .map(ConstraintViolation::getMessage)
+                .ifPresent(mensagem -> {
+                    throw new NegocioException(mensagem);
+                });
     }
 }

@@ -1,7 +1,7 @@
 package br.com.ananias.lojabackoffice.dto;
 
 import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.util.Datas;
+
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
@@ -52,10 +52,16 @@ public class PerfilResumo implements Serializable {
 
 
     public Date getDataInclusao() {
-        return Datas.paraDate(dataInclusao);
+        if (dataInclusao == null) {
+            return null;
+        }
+        return Date.from(dataInclusao);
     }
 
     public Date getDataAlteracao() {
-        return Datas.paraDate(dataAlteracao);
+        if (dataAlteracao == null) {
+            return null;
+        }
+        return Date.from(dataAlteracao);
     }
 }

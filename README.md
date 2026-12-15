@@ -121,3 +121,22 @@ Pacotes são camadas, com nome em inglês; classes, métodos e campos em portugu
 ```
 
 Os testes de integração sobem um PostgreSQL 16 em container (Testcontainers), então precisam do Docker.
+
+### Testes de navegador
+
+```bash
+./mvnw verify
+```
+
+Roda os testes rápidos e, depois, os testes de navegador (`src/test/java/.../browser/*IT.java`, pelo failsafe). Eles sobem a aplicação numa porta aleatória, com o mesmo PostgreSQL do Testcontainers, e a usam por um Chromium headless (Playwright for Java), conferindo:
+
+- login, senha errada e saída;
+- modais de usuários, perfis e produtos (abrir, validar, salvar, fechar por Esc, X e Cancelar/Fechar e reabrir com outro registro);
+- o painel de perfis;
+- botões e menu de quem não tem permissão.
+
+Qualquer violação de CSP ou erro no console do navegador faz o teste falhar.
+
+Precisa do Docker. Na primeira execução, o Playwright baixa o Chromium para `~/Library/Caches/ms-playwright` (macOS) ou `~/.cache/ms-playwright` (Linux), o que exige acesso à internet.
+
+Para rodar só um teste de navegador: `./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=CadastrosEmModaisIT`.

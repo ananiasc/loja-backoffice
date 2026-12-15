@@ -1,8 +1,7 @@
 package br.com.ananias.lojabackoffice.dto;
 
-import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.util.Datas;
+import br.com.ananias.lojabackoffice.model.Usuario;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -59,14 +58,23 @@ public class UsuarioResumo implements Serializable {
 
 
     public Date getDataInclusao() {
-        return Datas.paraDate(dataInclusao);
+        if (dataInclusao == null) {
+            return null;
+        }
+        return Date.from(dataInclusao);
     }
 
     public Date getDataAlteracao() {
-        return Datas.paraDate(dataAlteracao);
+        if (dataAlteracao == null) {
+            return null;
+        }
+        return Date.from(dataAlteracao);
     }
 
     public Date getDataAlteracaoSenha() {
-        return Datas.paraDate(dataAlteracaoSenha);
+        if (dataAlteracaoSenha == null) {
+            return null;
+        }
+        return Date.from(dataAlteracaoSenha);
     }
 }

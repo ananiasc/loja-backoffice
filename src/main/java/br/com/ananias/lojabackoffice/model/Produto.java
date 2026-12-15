@@ -5,12 +5,18 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
+@Getter
+@Setter
 public class Produto implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private Long id;
@@ -27,49 +33,12 @@ public class Produto implements Serializable {
     @PositiveOrZero(message = "A quantidade não pode ser negativa")
     private Integer quantidade;
 
-    public Produto() {
-    }
-
-    public Produto(Long id, String nome, BigDecimal preco, Integer quantidade) {
-        this.id = id;
-        this.nome = nome;
-        this.preco = preco;
-        this.quantidade = quantidade;
-    }
-
     public Produto copiar() {
-        return new Produto(id, nome, preco, quantidade);
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
-
-    public BigDecimal getPreco() {
-        return preco;
-    }
-
-    public void setPreco(BigDecimal preco) {
-        this.preco = preco;
-    }
-
-    public Integer getQuantidade() {
-        return quantidade;
-    }
-
-    public void setQuantidade(Integer quantidade) {
-        this.quantidade = quantidade;
+        Produto copia = new Produto();
+        copia.setId(id);
+        copia.setNome(nome);
+        copia.setPreco(preco);
+        copia.setQuantidade(quantidade);
+        return copia;
     }
 }

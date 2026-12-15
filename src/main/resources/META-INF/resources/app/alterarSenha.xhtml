@@ -10,20 +10,20 @@
       <h:form id="senha" styleClass="app-formulario">
         <div class="campo">
           <p:outputLabel for="atual" value="Senha atual"/>
-          <p:password id="atual" value="#{alterarSenhaBean.atual}" maxlength="72" feedback="false"
+          <p:password id="atual" value="#{alterarSenhaBean.form.atual}" maxlength="72" feedback="false"
                       toggleMask="true" autocomplete="current-password"/>
           <p:message for="atual"/>
         </div>
         <div class="campo">
           <p:outputLabel for="nova" value="Nova senha"/>
-          <p:password id="nova" value="#{alterarSenhaBean.nova}" maxlength="72" feedback="false"
+          <p:password id="nova" value="#{alterarSenhaBean.form.nova}" maxlength="72" feedback="false"
                       toggleMask="true" autocomplete="new-password"/>
           <small class="app-ajuda">#{alterarSenhaBean.regraDeSenha}</small>
           <p:message for="nova"/>
         </div>
         <div class="campo">
           <p:outputLabel for="confirmacao" value="Confirme a nova senha"/>
-          <p:password id="confirmacao" value="#{alterarSenhaBean.confirmacao}" maxlength="72" feedback="false"
+          <p:password id="confirmacao" value="#{alterarSenhaBean.form.confirmacao}" maxlength="72" feedback="false"
                       toggleMask="true" autocomplete="new-password"/>
           <p:message for="confirmacao"/>
         </div>

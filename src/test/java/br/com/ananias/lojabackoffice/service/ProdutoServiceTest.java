@@ -1,7 +1,10 @@
 package br.com.ananias.lojabackoffice.service;
 
+import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Produto;
+import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
 import org.junit.jupiter.api.AfterEach;
@@ -12,13 +15,14 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ProdutoServiceTest {
 
-    private final ProdutoService service = new ProdutoService(new Acesso());
+    private final ProdutoService service = criar();
 
     @AfterEach
     void limpar() {
@@ -33,32 +37,33 @@ class ProdutoServiceTest {
         novo.setPreco(new BigDecimal("199.90"));
         novo.setQuantidade(3);
         Produto salvo = service.incluir(novo);
-        assertThat(service.listar()).extracting(Produto::getNome).contains("Webcam");
+        assertThat(listar()).extracting(ProdutoListaDTO::getNome).contains("Webcam");
 
         Produto alteracao = service.paraAlterar(salvo.getId());
         alteracao.setNome("Webcam HD");
         service.alterar(alteracao);
-        assertThat(service.listar()).extracting(Produto::getNome).contains("Webcam HD").doesNotContain("Webcam");
+        assertThat(listar()).extracting(ProdutoListaDTO::getNome).contains("Webcam HD").doesNotContain("Webcam");
 
         service.excluir(salvo.getId());
-        assertThat(service.listar()).extracting(Produto::getId).doesNotContain(salvo.getId());
+        assertThat(listar()).extracting(ProdutoListaDTO::getId).doesNotContain(salvo.getId());
     }
 
     @Test
     void recusaNoServidorQuemNaoTemAPermissao() {
         entrarCom("ROLE_PRODUTO_VISUALIZAR", "ROLE_PRODUTO_INCLUIR");
-        Produto existente = service.listar().getFirst();
+        ProdutoListaDTO existente = listar().getFirst();
 
         assertThatThrownBy(() -> service.paraAlterar(existente.getId())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.alterar(existente)).isInstanceOf(AccessDeniedException.class);
+        Produto alteracao = service.detalhar(existente.getId());
+        assertThatThrownBy(() -> service.alterar(alteracao)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.excluir(existente.getId())).isInstanceOf(AccessDeniedException.class);
-        assertThat(service.listar()).hasSize(3);
+        assertThat(listar()).hasSize(3);
     }
 
     @Test
     void incluirIgnoraOIdVindoDeForaEAlterarExigeRegistroExistente() {
         entrarCom("ROLE_PRODUTO_VISUALIZAR", "ROLE_PRODUTO_INCLUIR", "ROLE_PRODUTO_ALTERAR");
-        Produto existente = service.listar().getFirst();
+        ProdutoListaDTO existente = listar().getFirst();
         Produto forjado = service.paraIncluir();
         forjado.setId(existente.getId());
         forjado.setNome("Forjado");
@@ -76,8 +81,21 @@ class ProdutoServiceTest {
     }
 
     private static void entrarCom(String... autoridades) {
-        UsuarioLogado usuario = new UsuarioLogado(1L, "teste", "Teste", AuthorityUtils.createAuthorityList(autoridades));
+        UsuarioLogado usuario = new UsuarioLogado(new Usuario("teste", "Teste"),
+                AuthorityUtils.createAuthorityList(autoridades));
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(usuario, null, usuario.getAuthorities()));
+    }
+
+    private List<ProdutoListaDTO> listar() {
+        ProdutoFiltroDTO filtro = new ProdutoFiltroDTO();
+        filtro.prepararPaginacao(0, 100);
+        return service.buscaPaginada(filtro).getContent();
+    }
+
+    private static ProdutoService criar() {
+        ProdutoService produtos = new ProdutoService(new Acesso());
+        produtos.cadastrarExemplos();
+        return produtos;
     }
 }

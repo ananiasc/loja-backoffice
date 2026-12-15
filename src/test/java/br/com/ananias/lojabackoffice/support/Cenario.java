@@ -1,14 +1,14 @@
 package br.com.ananias.lojabackoffice.support;
 
 import br.com.ananias.lojabackoffice.TesteDeIntegracao;
-import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.repository.PerfilRepository;
-import br.com.ananias.lojabackoffice.service.CatalogoDePermissoes;
-import br.com.ananias.lojabackoffice.security.Autoridades;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
-import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Usuario;
+import br.com.ananias.lojabackoffice.repository.PerfilRepository;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
+import br.com.ananias.lojabackoffice.security.Autoridades;
+import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.service.CatalogoDePermissoes;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -54,6 +54,16 @@ public class Cenario {
         });
     }
 
+    public Perfil perfilChamado(String nome, CodigoPermissao... codigos) {
+        return transacao.execute(estado -> {
+            Perfil perfil = new Perfil();
+            perfil.setNome(nome);
+            perfil.trocarPermissoes(catalogo.folhas(Arrays.stream(codigos).map(Enum::name)
+                    .collect(Collectors.toSet())));
+            return perfis.save(perfil);
+        });
+    }
+
     public Perfil perfilInativo() {
         return transacao.execute(estado -> {
             Perfil perfil = new Perfil();
@@ -69,13 +79,21 @@ public class Cenario {
     }
 
     public Usuario usuario(Perfil... perfisDoUsuario) {
-        return usuario(unico("u"), true, perfisDoUsuario);
+        return usuario(unico("u"), perfisDoUsuario);
     }
 
-    public Usuario usuario(String login, boolean ativo, Perfil... perfisDoUsuario) {
+    public Usuario inativar(Usuario usuario) {
         return transacao.execute(estado -> {
-            Usuario usuario = new Usuario(login, "Nome " + login, codificador.encode(SENHA));
-            usuario.setAtivo(ativo);
+            Usuario carregado = usuarios.findById(usuario.getId()).orElseThrow();
+            carregado.setAtivo(false);
+            return usuarios.save(carregado);
+        });
+    }
+
+    public Usuario usuario(String login, Perfil... perfisDoUsuario) {
+        return transacao.execute(estado -> {
+            Usuario usuario = new Usuario(login, "Nome " + login);
+            usuario.trocarSenha(codificador.encode(SENHA));
             usuario.trocarPerfis(Set.of(perfisDoUsuario));
             return usuarios.save(usuario);
         });
@@ -83,8 +101,7 @@ public class Cenario {
 
     public UsuarioLogado comoUsuario(Usuario usuario) {
         Usuario carregado = usuarios.buscarComPermissoes(usuario.getId()).orElseThrow();
-        UsuarioLogado logado = new UsuarioLogado(carregado.getId(), carregado.getLogin(), carregado.getNome(),
-                Autoridades.de(carregado));
+        UsuarioLogado logado = new UsuarioLogado(carregado, Autoridades.de(carregado));
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(logado, null, logado.getAuthorities()));
         return logado;

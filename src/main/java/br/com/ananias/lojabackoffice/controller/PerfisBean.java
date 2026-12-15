@@ -1,15 +1,22 @@
 package br.com.ananias.lojabackoffice.controller;
 
 import br.com.ananias.lojabackoffice.dto.GrupoDePermissoes;
+import br.com.ananias.lojabackoffice.dto.PerfilFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.PerfilForm;
+import br.com.ananias.lojabackoffice.dto.PerfilListaDTO;
 import br.com.ananias.lojabackoffice.dto.PerfilResumo;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
+import br.com.ananias.lojabackoffice.lazy.PerfilLazyDataModel;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.service.PerfilService;
-import br.com.ananias.lojabackoffice.util.Mensagens;
+import br.com.ananias.lojabackoffice.util.jsf.FacesUtil;
+import br.com.ananias.lojabackoffice.util.jsf.UtilMensagens;
 import jakarta.annotation.PostConstruct;
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.view.ViewScoped;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +26,7 @@ import java.util.List;
 
 @Component
 @ViewScoped
+@RequiredArgsConstructor
 public class PerfisBean implements Serializable {
 
     @Serial
@@ -29,52 +37,62 @@ public class PerfisBean implements Serializable {
     private final transient PerfilService servico;
     private final transient Acesso acesso;
 
-    private String texto;
-    private List<PerfilResumo> perfis = List.of();
+    @Getter
+    private final PerfilLazyDataModel perfis;
+    @Getter
+    private PerfilFiltroDTO filtro;
+    @Getter
     private PerfilResumo selecionado;
+    @Getter
     private List<GrupoDePermissoes> gruposDoSelecionado = List.of();
+    @Getter
     private PerfilForm form;
+    @Getter
     private List<GrupoDePermissoes> grupos = List.of();
 
-    public PerfisBean(PerfilService servico, Acesso acesso) {
-        this.servico = servico;
-        this.acesso = acesso;
-    }
-
     @PostConstruct
-    public void iniciar() {
-        buscar();
+    public void inicializar() {
+        filtro = new PerfilFiltroDTO();
+        pesquisar();
     }
 
-    public void buscar() {
-        try {
-            perfis = servico.listar(texto);
-        } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
-        }
+    public void pesquisar() {
+        perfis.setFiltro(filtro);
     }
 
-    public void visualizar(PerfilResumo linha) {
+    public void limpar() {
+        inicializar();
+    }
+
+    public void visualizar(PerfilListaDTO linha) {
+        selecionado = null;
+        gruposDoSelecionado = List.of();
         try {
             selecionado = servico.detalhar(linha.getId());
             gruposDoSelecionado = servico.permissoesDe(linha.getId());
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            selecionado = null;
+            gruposDoSelecionado = List.of();
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
     }
 
     public void novo() {
+        limparCadastro();
         form = servico.paraIncluir();
         grupos = servico.gruposParaEdicao(null);
     }
 
-    public void alterar(PerfilResumo linha) {
+    public void alterar(PerfilListaDTO linha) {
+        limparCadastro();
         try {
             form = servico.paraAlterar(linha.getId());
             grupos = servico.gruposParaEdicao(form.getId());
         } catch (NegocioException e) {
-            form = null;
-            Mensagens.erro(e.getMessage());
+            limparCadastro();
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
     }
 
@@ -84,34 +102,42 @@ public class PerfisBean implements Serializable {
         }
         try {
             gravar();
-            form = null;
-            buscar();
+            limparCadastro();
         } catch (NegocioException e) {
-            Mensagens.erroNoModal(e.getMessage());
+            UtilMensagens.mensagemComponenteEspecifico(UtilMensagens.COMPONENTE_DO_MODAL, e.getMessage(),
+                    FacesMessage.SEVERITY_ERROR);
+            FacesUtil.validationFailed();
         } catch (OptimisticLockingFailureException e) {
-            Mensagens.erroNoModal(CONFLITO);
+            UtilMensagens.mensagemComponenteEspecifico(UtilMensagens.COMPONENTE_DO_MODAL, CONFLITO,
+                    FacesMessage.SEVERITY_ERROR);
+            FacesUtil.validationFailed();
         }
     }
 
-    public void excluir(PerfilResumo linha) {
+    public void excluir(PerfilListaDTO linha) {
         try {
             servico.excluir(linha.getId());
-            Mensagens.info("Perfil excluído.");
+            UtilMensagens.mensagemInfo("Perfil excluído.");
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
-        buscar();
     }
 
     private void gravar() {
         List<String> codigos = grupos.stream().flatMap(grupo -> grupo.getSelecionados().stream()).toList();
         if (form.isInclusao()) {
             servico.incluir(form, codigos);
-            Mensagens.info("Perfil incluído.");
+            UtilMensagens.mensagemInfo("Perfil incluído.");
             return;
         }
         servico.alterar(form, codigos);
-        Mensagens.info("Perfil alterado.");
+        UtilMensagens.mensagemInfo("Perfil alterado.");
+    }
+
+    private void limparCadastro() {
+        form = null;
+        grupos = List.of();
     }
 
     public String getTituloDoCadastro() {
@@ -134,33 +160,5 @@ public class PerfisBean implements Serializable {
 
     public boolean isPodeExcluir() {
         return acesso.tem(CodigoPermissao.PERFIL_EXCLUIR);
-    }
-
-    public String getTexto() {
-        return texto;
-    }
-
-    public void setTexto(String texto) {
-        this.texto = texto;
-    }
-
-    public List<PerfilResumo> getPerfis() {
-        return perfis;
-    }
-
-    public PerfilResumo getSelecionado() {
-        return selecionado;
-    }
-
-    public List<GrupoDePermissoes> getGruposDoSelecionado() {
-        return gruposDoSelecionado;
-    }
-
-    public PerfilForm getForm() {
-        return form;
-    }
-
-    public List<GrupoDePermissoes> getGrupos() {
-        return grupos;
     }
 }

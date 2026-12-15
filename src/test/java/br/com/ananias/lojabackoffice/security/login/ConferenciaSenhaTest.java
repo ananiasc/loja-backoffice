@@ -1,8 +1,8 @@
 package br.com.ananias.lojabackoffice.security.login;
 
-import br.com.ananias.lojabackoffice.exception.SemVagaException;
 import br.com.ananias.lojabackoffice.security.SegurancaConst;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
 import java.util.ArrayList;
@@ -28,7 +28,7 @@ class ConferenciaSenhaTest {
             return false;
         });
 
-        try (ConferenciaSenha.Vaga vaga = conferencia.reservar()) {
+        try (VagaDeConferencia vaga = conferencia.reservar()) {
             assertThat(vaga.confereSemUsuario("qualquer")).isFalse();
         }
 
@@ -63,7 +63,7 @@ class ConferenciaSenhaTest {
         ConferenciaSenha conferencia = new ConferenciaSenha(new Semaphore(0));
         long inicio = System.nanoTime();
 
-        assertThatThrownBy(conferencia::reservar).isInstanceOf(SemVagaException.class);
+        assertThatThrownBy(conferencia::reservar).isInstanceOf(AuthenticationServiceException.class);
 
         long decorrido = (System.nanoTime() - inicio) / 1_000_000;
         assertThat(decorrido).isBetween(700L, 2_000L);

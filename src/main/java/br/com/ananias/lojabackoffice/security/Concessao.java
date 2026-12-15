@@ -3,6 +3,7 @@ package br.com.ananias.lojabackoffice.security;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Usuario;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -11,13 +12,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
+@RequiredArgsConstructor
 public class Concessao {
 
     private final Acesso acesso;
-
-    public Concessao(Acesso acesso) {
-        this.acesso = acesso;
-    }
 
     public Set<String> codigosConcediveis() {
         if (acesso.isAdministrador()) {

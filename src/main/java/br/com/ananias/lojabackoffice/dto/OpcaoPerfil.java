@@ -1,8 +1,12 @@
 package br.com.ananias.lojabackoffice.dto;
 
+import br.com.ananias.lojabackoffice.model.Perfil;
+import lombok.Getter;
+
 import java.io.Serial;
 import java.io.Serializable;
 
+@Getter
 public class OpcaoPerfil implements Serializable {
 
     @Serial
@@ -13,30 +17,17 @@ public class OpcaoPerfil implements Serializable {
     private final boolean ativo;
     private final boolean administrador;
 
-    public OpcaoPerfil(Long id, String nome, boolean ativo, boolean administrador) {
-        this.id = id;
-        this.nome = nome;
-        this.ativo = ativo;
-        this.administrador = administrador;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getNome() {
-        return nome;
+    public OpcaoPerfil(Perfil perfil) {
+        this.id = perfil.getId();
+        this.nome = perfil.getNome();
+        this.ativo = perfil.isAtivo();
+        this.administrador = perfil.isAdministrador();
     }
 
     public String getRotulo() {
-        return nome + (ativo ? "" : " (inativo)");
-    }
-
-    public boolean isAtivo() {
-        return ativo;
-    }
-
-    public boolean isAdministrador() {
-        return administrador;
+        if (ativo) {
+            return nome;
+        }
+        return nome + " (inativo)";
     }
 }

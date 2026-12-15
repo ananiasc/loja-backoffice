@@ -1,5 +1,6 @@
 package br.com.ananias.lojabackoffice.security;
 
+import br.com.ananias.lojabackoffice.model.Usuario;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -18,10 +19,10 @@ public final class UsuarioLogado implements UserDetails {
     private final String nome;
     private final List<GrantedAuthority> autoridades;
 
-    public UsuarioLogado(Long id, String login, String nome, Collection<? extends GrantedAuthority> autoridades) {
-        this.id = id;
-        this.login = login;
-        this.nome = nome;
+    public UsuarioLogado(Usuario usuario, Collection<? extends GrantedAuthority> autoridades) {
+        this.id = usuario.getId();
+        this.login = usuario.getLogin();
+        this.nome = usuario.getNome();
         this.autoridades = List.copyOf(autoridades);
     }
 

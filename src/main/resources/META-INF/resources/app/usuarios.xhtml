@@ -11,26 +11,29 @@
         <div class="app-filtros">
           <div class="campo">
             <p:outputLabel for="texto" value="Login ou nome"/>
-            <p:inputText id="texto" value="#{usuariosBean.texto}" maxlength="120"/>
+            <p:inputText id="texto" value="#{usuariosBean.filtro.texto}" maxlength="120"/>
           </div>
           <div class="campo">
             <p:outputLabel for="situacao" value="Situação"/>
-            <p:selectOneMenu id="situacao" value="#{usuariosBean.situacao}">
+            <p:selectOneMenu id="situacao" value="#{usuariosBean.filtro.situacao}">
               <f:selectItem itemValue="ATIVOS" itemLabel="Ativos"/>
               <f:selectItem itemValue="INATIVOS" itemLabel="Inativos"/>
               <f:selectItem itemValue="TODOS" itemLabel="Todos"/>
             </p:selectOneMenu>
           </div>
-          <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" action="#{usuariosBean.buscar}"
-                           update="tabela"/>
+          <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                           action="#{usuariosBean.limpar}" process="@this" update="@form"
+                           oncomplete="PF('tabelaUsuarios').getPaginator().setPage(0)"/>
+          <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search" action="#{usuariosBean.pesquisar}"
+                           process="@form" update="@form" oncomplete="PF('tabelaUsuarios').getPaginator().setPage(0)"/>
           <p:commandButton id="novo" value="Novo usuário" icon="pi pi-plus" action="#{usuariosBean.novo}"
-                           process="@this" update=":cadastroUsuarioModal"
+                           process="@this" update=":cadastroUsuarioModal" resetValues="true"
                            oncomplete="if (!args.validationFailed) PF('cadastroUsuarioModal').show()"
                            rendered="#{usuariosBean.podeIncluir}"/>
         </div>
 
-        <p:dataTable id="tabela" value="#{usuariosBean.usuarios}" var="usuario" rowKey="#{usuario.id}"
-                     paginator="true" rows="10" emptyMessage="Nenhum usuário encontrado">
+        <p:dataTable id="tabela" widgetVar="tabelaUsuarios" value="#{usuariosBean.usuarios}" var="usuario" rowKey="#{usuario.id}"
+                     lazy="true" paginator="true" rows="10" emptyMessage="Nenhum usuário encontrado">
           <p:column headerText="Login" sortBy="#{usuario.login}">
             <h:outputText value="#{usuario.login}"/>
           </p:column>
@@ -49,14 +52,17 @@
           </p:column>
           <p:column headerText="Ações" style="width: 10rem">
             <div class="app-acoes">
-              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-secondary"
-                               action="#{usuariosBean.visualizar(usuario)}" process="@this" update=":visualizarUsuarioModal"
+              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-outlined"
+                               action="#{usuariosBean.visualizar(usuario)}"
+                               process="@this" update=":visualizarUsuarioModal" resetValues="true"
                                oncomplete="if (!args.validationFailed) PF('visualizarUsuarioModal').show()"/>
               <p:commandButton id="alterar" icon="pi pi-pencil" title="Alterar"
-                               action="#{usuariosBean.alterar(usuario)}" process="@this" update=":cadastroUsuarioModal"
+                               action="#{usuariosBean.alterar(usuario)}"
+                               process="@this" update=":cadastroUsuarioModal" resetValues="true"
                                oncomplete="if (!args.validationFailed) PF('cadastroUsuarioModal').show()"
                                rendered="#{usuariosBean.podeAlterar}"/>
-              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
+              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir"
+                               styleClass="ui-button-danger ui-button-outlined"
                                action="#{usuariosBean.excluir(usuario)}" process="@this" update="tabela"
                                rendered="#{usuariosBean.podeExcluir(usuario)}">
                 <p:confirm header="Excluir usuário" message="Deseja excluir #{usuario.login}?"
@@ -67,8 +73,8 @@
         </p:dataTable>
 
         <p:confirmDialog global="true" responsive="true">
-          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
-          <p:commandButton value="Excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+          <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
         </p:confirmDialog>
       </h:form>
     </p:card>

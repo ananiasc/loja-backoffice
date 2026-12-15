@@ -8,7 +8,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -93,7 +92,10 @@ public class Navegador {
     public static String destino(HttpResponse<String> resposta) {
         String local = resposta.headers().firstValue("Location").orElseThrow();
         URI uri = URI.create(local);
-        return uri.getRawPath() + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery());
+        if (uri.getRawQuery() == null) {
+            return uri.getRawPath();
+        }
+        return uri.getRawPath() + "?" + uri.getRawQuery();
     }
 
     private HttpResponse<String> enviar(HttpRequest requisicao) {

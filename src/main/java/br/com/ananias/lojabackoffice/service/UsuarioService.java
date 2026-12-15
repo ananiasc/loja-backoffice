@@ -1,39 +1,47 @@
 package br.com.ananias.lojabackoffice.service;
 
 import br.com.ananias.lojabackoffice.dto.OpcaoPerfil;
+import br.com.ananias.lojabackoffice.dto.UsuarioFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.UsuarioForm;
+import br.com.ananias.lojabackoffice.dto.UsuarioListaDTO;
 import br.com.ananias.lojabackoffice.dto.UsuarioResumo;
-import br.com.ananias.lojabackoffice.model.Usuario;
-import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
-import br.com.ananias.lojabackoffice.util.Consultas;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
-import br.com.ananias.lojabackoffice.util.Textos;
-import br.com.ananias.lojabackoffice.util.Validacao;
-import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.repository.PerfilRepository;
-import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.model.Perfil;
+import br.com.ananias.lojabackoffice.model.Usuario;
+import br.com.ananias.lojabackoffice.repository.PerfilRepository;
+import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
+import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.Concessao;
 import br.com.ananias.lojabackoffice.security.RegraDeSenha;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
-import jakarta.persistence.criteria.Predicate;
+import br.com.ananias.lojabackoffice.specifications.OrdenacaoUtil;
+import br.com.ananias.lojabackoffice.specifications.UsuarioSpecification;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class UsuarioService {
 
     private final UsuarioRepository usuarios;
@@ -41,43 +49,25 @@ public class UsuarioService {
     private final PasswordEncoder codificador;
     private final Acesso acesso;
     private final Concessao concessao;
-    private final SessoesService sessoes;
-    private final Validacao validacao;
-
-    public UsuarioService(UsuarioRepository usuarios, PerfilRepository perfis, PasswordEncoder codificador,
-                          Acesso acesso, Concessao concessao, SessoesService sessoes, Validacao validacao) {
-        this.usuarios = usuarios;
-        this.perfis = perfis;
-        this.codificador = codificador;
-        this.acesso = acesso;
-        this.concessao = concessao;
-        this.sessoes = sessoes;
-        this.validacao = validacao;
-    }
+    private final UsuarioLogadoService sessoes;
+    private final Validator validator;
 
     @Transactional(readOnly = true)
-    public List<UsuarioResumo> listar(String texto, Boolean ativo) {
+    public Page<UsuarioListaDTO> buscaPaginada(UsuarioFiltroDTO filtro) {
         acesso.exigir(CodigoPermissao.USUARIO_VISUALIZAR);
-        if (!Consultas.vazio(texto) && (texto.length() > 120 || Textos.temControle(texto))) {
-            throw new NegocioException("Filtro inválido.");
+        conferir(filtro);
+        Specification<Usuario> especificacao = UsuarioSpecification.build(filtro);
+        if (!acesso.isAdministrador()) {
+            especificacao = especificacao.and(UsuarioSpecification.semNenhumDosPerfis(perfisForaDaConcessao()));
         }
-        Specification<Usuario> filtro = (raiz, consulta, criterios) -> {
-            List<Predicate> condicoes = new ArrayList<>();
-            if (!Consultas.vazio(texto)) {
-                String padrao = Consultas.padraoContendo(texto);
-                condicoes.add(criterios.or(
-                        criterios.like(criterios.lower(raiz.get("login")), padrao, '\\'),
-                        criterios.like(criterios.lower(raiz.get("nome")), padrao, '\\')));
-            }
-            if (ativo != null) {
-                condicoes.add(criterios.equal(raiz.get("ativo"), ativo));
-            }
-            return criterios.and(condicoes.toArray(Predicate[]::new));
-        };
-        return usuarios.findAll(filtro, Sort.by("nome", "login")).stream()
-                .filter(concessao::podeGerir)
-                .map(usuario -> new UsuarioResumo(usuario))
-                .toList();
+        return usuarios.findAll(especificacao, paginacao(filtro)).map(UsuarioListaDTO::new);
+    }
+
+    private Set<Long> perfisForaDaConcessao() {
+        return perfis.findAllComPermissoes().stream()
+                .filter(perfil -> !concessao.podeGerir(perfil))
+                .map(Perfil::getId)
+                .collect(Collectors.toSet());
     }
 
     @Transactional(readOnly = true)
@@ -113,8 +103,7 @@ public class UsuarioService {
         exigirCadastro();
         return perfis.findAllComPermissoes().stream()
                 .filter(concessao::podeGerir)
-                .map(perfil -> new OpcaoPerfil(perfil.getId(), perfil.getNome(), perfil.isAtivo(),
-                        perfil.isAdministrador()))
+                .map(OpcaoPerfil::new)
                 .toList();
     }
 
@@ -135,9 +124,9 @@ public class UsuarioService {
 
     public Long incluir(UsuarioForm form) {
         acesso.exigir(CodigoPermissao.USUARIO_INCLUIR);
-        validacao.conferir(form);
-        String login = Textos.normalizarLogin(form.getLogin());
-        if (!Textos.loginValido(login)) {
+        conferir(form);
+        String login = Usuario.normalizarLogin(form.getLogin());
+        if (!Usuario.loginValido(login)) {
             throw new NegocioException("Login inválido.");
         }
         if (usuarios.existsByLogin(login)) {
@@ -148,7 +137,8 @@ public class UsuarioService {
         if (escolhidos.isEmpty()) {
             throw new NegocioException("Escolha ao menos um perfil.");
         }
-        Usuario usuario = new Usuario(login, form.getNome().strip(), codificador.encode(form.getSenha()));
+        Usuario usuario = new Usuario(login, form.getNome().strip());
+        usuario.trocarSenha(codificador.encode(form.getSenha()));
         usuario.setAtivo(form.isAtivo());
         usuario.trocarPerfis(escolhidos);
         return usuarios.saveAndFlush(usuario).getId();
@@ -161,13 +151,13 @@ public class UsuarioService {
         if (!Objects.equals(usuario.getVersao(), form.getVersao())) {
             throw new NegocioException("Este usuário foi alterado por outra pessoa. Abra-o de novo para continuar.");
         }
-        validacao.conferir(form);
+        conferir(form);
         boolean proprio = usuario.getId().equals(acesso.usuario().map(UsuarioLogado::getId).orElse(null));
         if (proprio && !form.isAtivo()) {
             throw new NegocioException("Você não pode inativar o seu próprio usuário.");
         }
 
-        boolean trocaSenha = !Consultas.vazio(form.getSenha()) || !Consultas.vazio(form.getConfirmacao());
+        boolean trocaSenha = StringUtils.hasText(form.getSenha()) || StringUtils.hasText(form.getConfirmacao());
         if (trocaSenha && proprio) {
             throw new NegocioException("Para trocar a sua própria senha, use Alterar senha.");
         }
@@ -227,7 +217,8 @@ public class UsuarioService {
     }
 
     private void exigirCadastro() {
-        if (!acesso.tem(CodigoPermissao.USUARIO_INCLUIR) && !acesso.tem(CodigoPermissao.USUARIO_ALTERAR)) {
+        boolean cadastra = acesso.tem(CodigoPermissao.USUARIO_INCLUIR) || acesso.tem(CodigoPermissao.USUARIO_ALTERAR);
+        if (!cadastra) {
             throw new AccessDeniedException("Sem permissão de cadastro de usuário");
         }
     }
@@ -248,5 +239,19 @@ public class UsuarioService {
         if (usuarios.contarAdministradoresAtivos() == 0) {
             throw new NegocioException("É preciso manter ao menos um usuário administrador ativo.");
         }
+    }
+
+    private static Pageable paginacao(UsuarioFiltroDTO filtro) {
+        Sort ordenacao = OrdenacaoUtil.criar(filtro.getSortBy(), Sort.by("nome", "login"));
+        return PageRequest.of(filtro.getQtdRegistros(), filtro.getPageSize(), ordenacao);
+    }
+
+    private void conferir(Object objeto) {
+        validator.validate(objeto).stream()
+                .min(Comparator.comparing(violacao -> violacao.getPropertyPath().toString()))
+                .map(ConstraintViolation::getMessage)
+                .ifPresent(mensagem -> {
+                    throw new NegocioException(mensagem);
+                });
     }
 }

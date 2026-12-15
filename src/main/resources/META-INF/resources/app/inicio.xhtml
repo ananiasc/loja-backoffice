@@ -27,15 +27,17 @@
 
     <p:card>
       <f:facet name="title">Estoque baixo</f:facet>
-      <p:dataTable id="estoqueBaixo" value="#{inicioBean.estoqueBaixo}" var="produto"
-                   emptyMessage="Nenhum produto com estoque baixo">
-        <p:column headerText="Nome">#{produto.nome}</p:column>
-        <p:column headerText="Quantidade">
-          <p:tag value="#{produto.quantidade}" severity="warning"/>
-        </p:column>
-      </p:dataTable>
+      <h:form id="resumo">
+        <p:dataTable id="estoqueBaixo" value="#{inicioBean.estoqueBaixo}" var="produto" rowKey="#{produto.id}"
+                     lazy="true" paginator="true" rows="5" emptyMessage="Nenhum produto com estoque baixo">
+          <p:column headerText="Nome">#{produto.nome}</p:column>
+          <p:column headerText="Quantidade">
+            <p:tag value="#{produto.quantidade}" severity="warning"/>
+          </p:column>
+        </p:dataTable>
+      </h:form>
       <p:linkButton value="Ver produtos" icon="pi pi-arrow-right" outcome="/app/produtos"
-                    styleClass="ui-button-flat app-ver-mais" rendered="#{acesso.pagina('PRODUTOS')}"/>
+                    styleClass="ui-button-outlined app-ver-mais" rendered="#{acesso.pagina('PRODUTOS')}"/>
     </p:card>
   </ui:define>
 </ui:composition>

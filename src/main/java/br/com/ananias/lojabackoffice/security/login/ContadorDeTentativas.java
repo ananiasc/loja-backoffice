@@ -1,53 +1,47 @@
 package br.com.ananias.lojabackoffice.security.login;
 
-import br.com.ananias.lojabackoffice.exception.LimiteAtingidoException;
+
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 
 public class ContadorDeTentativas<C> {
 
-    private final int limite;
-    private final Duration janela;
-    private final int maximoDeEntradas;
+    private final RegraDeTentativas regra;
     private final Clock relogio;
-    private final LinkedHashMap<C, Tentativas> entradas = new LinkedHashMap<>(16, 0.75f, true);
+    private final LinkedHashMap<C, TentativasDaChave> entradas = new LinkedHashMap<>(16, 0.75f, true);
 
-    public ContadorDeTentativas(int limite, Duration janela, int maximoDeEntradas, Clock relogio) {
-        this.limite = limite;
-        this.janela = janela;
-        this.maximoDeEntradas = maximoDeEntradas;
+    public ContadorDeTentativas(RegraDeTentativas regra, Clock relogio) {
+        this.regra = regra;
         this.relogio = relogio;
     }
 
-    public synchronized Reserva reservar(C chave) {
+    public synchronized Optional<ReservaDeTentativa> reservar(C chave) {
         Instant agora = relogio.instant();
-        Instant inicioDaJanela = agora.minus(janela);
+        Instant inicioDaJanela = agora.minus(regra.getJanela());
         removerExpiradas(inicioDaJanela);
 
-        Tentativas tentativas = entradas.computeIfAbsent(chave, nova -> new Tentativas());
-        tentativas.ultimoAcesso = agora;
+        TentativasDaChave tentativas = entradas.computeIfAbsent(chave, nova -> new TentativasDaChave(this));
+        tentativas.acessarEm(agora);
         tentativas.descartarAte(inicioDaJanela);
-        if (tentativas.reservas.size() >= limite) {
-            throw new LimiteAtingidoException(Duration.between(inicioDaJanela, tentativas.reservas.getFirst().momento));
+        if (tentativas.quantidade() >= regra.getLimite()) {
+            return Optional.empty();
         }
-        Reserva reserva = new Reserva(tentativas, agora);
-        tentativas.reservas.addLast(reserva);
+        ReservaDeTentativa reserva = new ReservaDeTentativa(tentativas, agora);
+        tentativas.adicionar(reserva);
         removerExcedente();
-        return reserva;
+        return Optional.of(reserva);
     }
 
     public synchronized boolean bloqueado(C chave) {
-        Tentativas tentativas = entradas.get(chave);
+        TentativasDaChave tentativas = entradas.get(chave);
         if (tentativas == null) {
             return false;
         }
-        tentativas.descartarAte(relogio.instant().minus(janela));
-        return tentativas.reservas.size() >= limite;
+        tentativas.descartarAte(relogio.instant().minus(regra.getJanela()));
+        return tentativas.quantidade() >= regra.getLimite();
     }
 
     public synchronized void limpar(C chave) {
@@ -59,46 +53,15 @@ public class ContadorDeTentativas<C> {
     }
 
     private void removerExpiradas(Instant inicioDaJanela) {
-        Iterator<Tentativas> maisAntigas = entradas.values().iterator();
-        while (maisAntigas.hasNext() && !maisAntigas.next().ultimoAcesso.isAfter(inicioDaJanela)) {
+        Iterator<TentativasDaChave> maisAntigas = entradas.values().iterator();
+        while (maisAntigas.hasNext() && !maisAntigas.next().getUltimoAcesso().isAfter(inicioDaJanela)) {
             maisAntigas.remove();
         }
     }
 
     private void removerExcedente() {
-        if (entradas.size() > maximoDeEntradas) {
+        if (entradas.size() > regra.getMaximoDeEntradas()) {
             entradas.pollFirstEntry();
-        }
-    }
-
-    private synchronized void devolver(Reserva reserva) {
-        reserva.origem.reservas.remove(reserva);
-    }
-
-    private final class Tentativas {
-
-        private final Deque<Reserva> reservas = new ArrayDeque<>();
-        private Instant ultimoAcesso;
-
-        private void descartarAte(Instant inicioDaJanela) {
-            while (!reservas.isEmpty() && !reservas.getFirst().momento.isAfter(inicioDaJanela)) {
-                reservas.removeFirst();
-            }
-        }
-    }
-
-    public final class Reserva {
-
-        private final Tentativas origem;
-        private final Instant momento;
-
-        private Reserva(Tentativas origem, Instant momento) {
-            this.origem = origem;
-            this.momento = momento;
-        }
-
-        public void devolver() {
-            ContadorDeTentativas.this.devolver(this);
         }
     }
 }

@@ -1,7 +1,8 @@
 package br.com.ananias.lojabackoffice.controller;
 
-import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.security.Acesso;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.annotation.SessionScope;
 
@@ -10,6 +11,7 @@ import java.util.List;
 
 @Component
 @SessionScope
+@RequiredArgsConstructor
 public class TemaBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -43,10 +45,6 @@ public class TemaBean implements Serializable {
     private String tema = TEMAS.getFirst();
 
     private final transient Acesso acesso;
-
-    public TemaBean(Acesso acesso) {
-        this.acesso = acesso;
-    }
 
     public String aplicar() {
         acesso.exigir(CodigoPermissao.APARENCIA_ALTERAR);

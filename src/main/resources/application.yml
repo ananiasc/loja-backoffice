@@ -12,6 +12,7 @@ spring:
     properties:
       hibernate:
         default_schema: backoffice
+        default_batch_fetch_size: 50
   web:
     resources:
       add-mappings: false

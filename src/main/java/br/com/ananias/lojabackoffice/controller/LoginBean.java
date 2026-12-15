@@ -4,6 +4,7 @@ import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.SegurancaConst;
 import jakarta.faces.context.ExternalContext;
 import jakarta.faces.context.FacesContext;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.annotation.RequestScope;
 
@@ -11,19 +12,15 @@ import java.util.Map;
 
 @Component
 @RequestScope
+@RequiredArgsConstructor
 public class LoginBean {
 
     private static final Map<String, String> ERROS = Map.of(
             "credenciais", SegurancaConst.MENSAGEM_FALHA,
-            "tentativas", SegurancaConst.MENSAGEM_MUITAS_TENTATIVAS,
             "ocupado", SegurancaConst.MENSAGEM_OCUPADO);
 
     private final Acesso acesso;
     private String ultimoLogin;
-
-    public LoginBean(Acesso acesso) {
-        this.acesso = acesso;
-    }
 
     public String redirecionarSeAutenticado() {
         if (acesso.isAutenticado()) {
@@ -34,7 +31,10 @@ public class LoginBean {
 
     public String getErro() {
         String erro = parametros().get("erro");
-        return erro == null ? null : ERROS.getOrDefault(erro, SegurancaConst.MENSAGEM_FALHA);
+        if (erro == null) {
+            return null;
+        }
+        return ERROS.getOrDefault(erro, SegurancaConst.MENSAGEM_FALHA);
     }
 
     public String getAviso() {
@@ -55,7 +55,10 @@ public class LoginBean {
         if (ultimoLogin == null) {
             ExternalContext externo = FacesContext.getCurrentInstance().getExternalContext();
             Object valor = externo.getSessionMap().remove(SegurancaConst.ATRIBUTO_ULTIMO_LOGIN);
-            ultimoLogin = valor instanceof String login ? login : "";
+            ultimoLogin = "";
+            if (valor instanceof String login) {
+                ultimoLogin = login;
+            }
         }
         return ultimoLogin;
     }

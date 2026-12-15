@@ -1,48 +1,59 @@
 package br.com.ananias.lojabackoffice.controller;
 
-import br.com.ananias.lojabackoffice.util.Mensagens;
+import br.com.ananias.lojabackoffice.dto.UsuarioLogadoFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.UsuarioLogadoListaDTO;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
-import br.com.ananias.lojabackoffice.service.SessoesService;
-import br.com.ananias.lojabackoffice.service.SessoesService.SessaoAberta;
+import br.com.ananias.lojabackoffice.lazy.UsuarioLogadoLazyDataModel;
+import br.com.ananias.lojabackoffice.service.UsuarioLogadoService;
+import br.com.ananias.lojabackoffice.util.jsf.FacesUtil;
+import br.com.ananias.lojabackoffice.util.jsf.UtilMensagens;
 import jakarta.annotation.PostConstruct;
 import jakarta.faces.view.ViewScoped;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.List;
 
 @Component
 @ViewScoped
+@RequiredArgsConstructor
 public class UsuariosLogadosBean implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private final transient SessoesService servico;
+    private final transient UsuarioLogadoService servico;
 
-    private List<SessaoAberta> sessoes = List.of();
+    @Getter
+    private final UsuarioLogadoLazyDataModel sessoes;
 
-    public UsuariosLogadosBean(SessoesService servico) {
-        this.servico = servico;
-    }
+    @Getter
+    private UsuarioLogadoFiltroDTO filtro;
 
     @PostConstruct
-    public void atualizar() {
-        sessoes = servico.listar();
+    public void inicializar() {
+        filtro = new UsuarioLogadoFiltroDTO();
+        pesquisar();
     }
 
-    public void encerrar(SessaoAberta sessao) {
+    public void pesquisar() {
+        sessoes.setFiltro(filtro);
+    }
+
+    public void limpar() {
+        inicializar();
+    }
+
+    public void encerrar(UsuarioLogadoListaDTO linha) {
         try {
-            servico.encerrar(sessao.getChave());
-            Mensagens.info("Sessão de " + sessao.getLogin() + " encerrada.");
+            servico.invalidarSessaoPorLogin(linha.getLogin());
+            UtilMensagens.mensagemInfo("Sessões de " + linha.getLogin() + " encerradas.");
+            pesquisar();
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
-        atualizar();
-    }
-
-    public List<SessaoAberta> getSessoes() {
-        return sessoes;
     }
 }

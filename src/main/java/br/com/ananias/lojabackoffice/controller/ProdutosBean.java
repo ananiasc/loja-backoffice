@@ -1,21 +1,28 @@
 package br.com.ananias.lojabackoffice.controller;
 
+import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
+import br.com.ananias.lojabackoffice.lazy.ProdutoLazyDataModel;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Produto;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.service.ProdutoService;
-import br.com.ananias.lojabackoffice.util.Mensagens;
+import br.com.ananias.lojabackoffice.util.jsf.FacesUtil;
+import br.com.ananias.lojabackoffice.util.jsf.UtilMensagens;
 import jakarta.annotation.PostConstruct;
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.view.ViewScoped;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.List;
 
 @Component
 @ViewScoped
+@RequiredArgsConstructor
 public class ProdutosBean implements Serializable {
 
     @Serial
@@ -24,38 +31,40 @@ public class ProdutosBean implements Serializable {
     private final transient ProdutoService servico;
     private final transient Acesso acesso;
 
-    private List<Produto> produtos = List.of();
+    @Getter
+    private final ProdutoLazyDataModel produtos;
+    @Getter
     private Produto selecionado;
+    @Getter
     private Produto form;
 
-    public ProdutosBean(ProdutoService servico, Acesso acesso) {
-        this.servico = servico;
-        this.acesso = acesso;
-    }
-
     @PostConstruct
-    public void carregar() {
-        produtos = servico.listar();
+    public void iniciar() {
+        produtos.setFiltro(new ProdutoFiltroDTO());
     }
 
-    public void visualizar(Produto linha) {
+    public void visualizar(ProdutoListaDTO linha) {
+        selecionado = null;
         try {
             selecionado = servico.detalhar(linha.getId());
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
     }
 
     public void novo() {
+        form = null;
         form = servico.paraIncluir();
     }
 
-    public void alterar(Produto linha) {
+    public void alterar(ProdutoListaDTO linha) {
+        form = null;
         try {
             form = servico.paraAlterar(linha.getId());
         } catch (NegocioException e) {
-            form = null;
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
     }
 
@@ -66,30 +75,31 @@ public class ProdutosBean implements Serializable {
         try {
             gravar();
             form = null;
-            carregar();
         } catch (NegocioException e) {
-            Mensagens.erroNoModal(e.getMessage());
+            UtilMensagens.mensagemComponenteEspecifico(UtilMensagens.COMPONENTE_DO_MODAL, e.getMessage(),
+                    FacesMessage.SEVERITY_ERROR);
+            FacesUtil.validationFailed();
         }
     }
 
-    public void excluir(Produto linha) {
+    public void excluir(ProdutoListaDTO linha) {
         try {
             servico.excluir(linha.getId());
-            Mensagens.info("Produto excluído.");
+            UtilMensagens.mensagemInfo("Produto excluído.");
         } catch (NegocioException e) {
-            Mensagens.erro(e.getMessage());
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
         }
-        carregar();
     }
 
     private void gravar() {
         if (form.getId() == null) {
             servico.incluir(form);
-            Mensagens.info("Produto incluído.");
+            UtilMensagens.mensagemInfo("Produto incluído.");
             return;
         }
         servico.alterar(form);
-        Mensagens.info("Produto alterado.");
+        UtilMensagens.mensagemInfo("Produto alterado.");
     }
 
     public String getTituloDoCadastro() {
@@ -112,17 +122,5 @@ public class ProdutosBean implements Serializable {
 
     public boolean isPodeExcluir() {
         return acesso.tem(CodigoPermissao.PRODUTO_EXCLUIR);
-    }
-
-    public List<Produto> getProdutos() {
-        return produtos;
-    }
-
-    public Produto getSelecionado() {
-        return selecionado;
-    }
-
-    public Produto getForm() {
-        return form;
     }
 }

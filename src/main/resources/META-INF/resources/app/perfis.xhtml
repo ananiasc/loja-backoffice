@@ -11,18 +11,21 @@
         <div class="app-filtros">
           <div class="campo">
             <p:outputLabel for="texto" value="Nome"/>
-            <p:inputText id="texto" value="#{perfisBean.texto}" maxlength="60"/>
+            <p:inputText id="texto" value="#{perfisBean.filtro.nome}" maxlength="60"/>
           </div>
-          <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" action="#{perfisBean.buscar}"
-                           update="tabela"/>
+          <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                           action="#{perfisBean.limpar}" process="@this" update="@form"
+                           oncomplete="PF('tabelaPerfis').getPaginator().setPage(0)"/>
+          <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search" action="#{perfisBean.pesquisar}"
+                           process="@form" update="@form" oncomplete="PF('tabelaPerfis').getPaginator().setPage(0)"/>
           <p:commandButton id="novo" value="Novo perfil" icon="pi pi-plus" action="#{perfisBean.novo}"
-                           process="@this" update=":cadastroPerfilModal"
+                           process="@this" update=":cadastroPerfilModal" resetValues="true"
                            oncomplete="if (!args.validationFailed) PF('cadastroPerfilModal').show()"
                            rendered="#{perfisBean.podeIncluir}"/>
         </div>
 
-        <p:dataTable id="tabela" value="#{perfisBean.perfis}" var="perfil" rowKey="#{perfil.id}"
-                     paginator="true" rows="10" emptyMessage="Nenhum perfil encontrado">
+        <p:dataTable id="tabela" widgetVar="tabelaPerfis" value="#{perfisBean.perfis}" var="perfil" rowKey="#{perfil.id}"
+                     lazy="true" paginator="true" rows="10" emptyMessage="Nenhum perfil encontrado">
           <p:column headerText="Nome" sortBy="#{perfil.nome}">
             <h:outputText value="#{perfil.nome}"/>
             <p:tag value="Administrador" severity="warning" rendered="#{perfil.administrador}"
@@ -36,14 +39,17 @@
           </p:column>
           <p:column headerText="Ações" style="width: 10rem">
             <div class="app-acoes">
-              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-secondary"
-                               action="#{perfisBean.visualizar(perfil)}" process="@this" update=":visualizarPerfilModal"
+              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-outlined"
+                               action="#{perfisBean.visualizar(perfil)}"
+                               process="@this" update=":visualizarPerfilModal" resetValues="true"
                                oncomplete="if (!args.validationFailed) PF('visualizarPerfilModal').show()"/>
               <p:commandButton id="alterar" icon="pi pi-pencil" title="Alterar"
-                               action="#{perfisBean.alterar(perfil)}" process="@this" update=":cadastroPerfilModal"
+                               action="#{perfisBean.alterar(perfil)}"
+                               process="@this" update=":cadastroPerfilModal" resetValues="true"
                                oncomplete="if (!args.validationFailed) PF('cadastroPerfilModal').show()"
                                rendered="#{perfisBean.podeAlterar}"/>
-              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
+              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir"
+                               styleClass="ui-button-danger ui-button-outlined"
                                action="#{perfisBean.excluir(perfil)}" process="@this" update="tabela"
                                rendered="#{perfisBean.podeExcluir}">
                 <p:confirm header="Excluir perfil" message="Deseja excluir o perfil #{perfil.nome}?"
@@ -54,8 +60,8 @@
         </p:dataTable>
 
         <p:confirmDialog global="true" responsive="true">
-          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
-          <p:commandButton value="Excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+          <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
         </p:confirmDialog>
       </h:form>
     </p:card>

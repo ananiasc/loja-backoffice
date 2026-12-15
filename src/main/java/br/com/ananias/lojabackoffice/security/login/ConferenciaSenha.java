@@ -1,14 +1,14 @@
 package br.com.ananias.lojabackoffice.security.login;
 
-import br.com.ananias.lojabackoffice.exception.SemVagaException;
 import br.com.ananias.lojabackoffice.security.SegurancaConst;
 import jakarta.annotation.PreDestroy;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -24,14 +24,8 @@ public class ConferenciaSenha {
     private static final String[] HASHES_FICTICIOS = hashesFicticios();
 
     private final Semaphore vagas;
-    private final Verificador verificador;
+    private final VerificadorDeSenha verificador;
     private final ExecutorService calculo = criarCalculo();
-
-    @FunctionalInterface
-    interface Verificador {
-
-        boolean confere(String senha, String hash);
-    }
 
     public ConferenciaSenha() {
         this(new Semaphore(SegurancaConst.CONFERENCIAS_SIMULTANEAS, true));
@@ -41,7 +35,7 @@ public class ConferenciaSenha {
         this(vagas, BCrypt::checkpw);
     }
 
-    ConferenciaSenha(Semaphore vagas, Verificador verificador) {
+    ConferenciaSenha(Semaphore vagas, VerificadorDeSenha verificador) {
         this.vagas = vagas;
         this.verificador = verificador;
     }
@@ -51,21 +45,21 @@ public class ConferenciaSenha {
     }
 
     public boolean confere(String senha, String hash) {
-        try (Vaga vaga = reservar()) {
+        try (VagaDeConferencia vaga = reservar()) {
             return vaga.confere(senha, hash);
         }
     }
 
-    public Vaga reservar() {
+    public VagaDeConferencia reservar() {
         try {
             if (!vagas.tryAcquire(SegurancaConst.ESPERA_POR_VAGA.toMillis(), TimeUnit.MILLISECONDS)) {
-                throw new SemVagaException();
+                throw new AuthenticationServiceException(SegurancaConst.MENSAGEM_FALHA);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SemVagaException();
+            throw new AuthenticationServiceException(SegurancaConst.MENSAGEM_FALHA);
         }
-        return new Vaga();
+        return new VagaDeConferencia(this);
     }
 
     @PreDestroy
@@ -73,32 +67,11 @@ public class ConferenciaSenha {
         calculo.shutdownNow();
     }
 
-    public final class Vaga implements AutoCloseable {
-
-        private boolean liberada;
-
-        private Vaga() {
-        }
-
-        public boolean confere(String senha, String hash) {
-            return conferirIgualandoOTrabalho(senha, hash);
-        }
-
-        public boolean confereSemUsuario(String senha) {
-            conferirIgualandoOTrabalho(senha, null);
-            return false;
-        }
-
-        @Override
-        public void close() {
-            if (!liberada) {
-                liberada = true;
-                vagas.release();
-            }
-        }
+    void liberarVaga() {
+        vagas.release();
     }
 
-    private boolean conferirIgualandoOTrabalho(String senha, String hash) {
+    boolean conferirIgualandoOTrabalho(String senha, String hash) {
         int custo = custoDe(hash);
         if (custo < 0) {
             calcular(senhaOuVazia(senha), hashFicticio());
@@ -124,24 +97,24 @@ public class ConferenciaSenha {
             return calculo.submit(() -> verificador.confere(senha, hash)).get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SemVagaException();
+            throw new AuthenticationServiceException(SegurancaConst.MENSAGEM_FALHA);
         } catch (ExecutionException e) {
             if (e.getCause() instanceof RuntimeException causa) {
                 throw causa;
             }
-            throw new IllegalStateException(e.getCause());
+            throw new AuthenticationServiceException(SegurancaConst.MENSAGEM_FALHA);
         }
     }
 
     private static ExecutorService criarCalculo() {
         AtomicInteger sequencia = new AtomicInteger();
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(SegurancaConst.CONFERENCIAS_SIMULTANEAS,
-                SegurancaConst.CONFERENCIAS_SIMULTANEAS, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
-                tarefa -> {
+        ThreadPoolExecutor executor = (ThreadPoolExecutor) Executors.newFixedThreadPool(
+                SegurancaConst.CONFERENCIAS_SIMULTANEAS, tarefa -> {
                     Thread thread = new Thread(tarefa, "bcrypt-" + sequencia.incrementAndGet());
                     thread.setDaemon(true);
                     return thread;
                 });
+        executor.setKeepAliveTime(30, TimeUnit.SECONDS);
         executor.allowCoreThreadTimeOut(true);
         return executor;
     }
@@ -155,11 +128,17 @@ public class ConferenciaSenha {
             return -1;
         }
         int custo = Integer.parseInt(encontrado.group(1));
-        return custo < SegurancaConst.CUSTO_BCRYPT_MINIMO ? -1 : custo;
+        if (custo < SegurancaConst.CUSTO_BCRYPT_MINIMO) {
+            return -1;
+        }
+        return custo;
     }
 
     private static String senhaOuVazia(String senha) {
-        return senha == null ? "" : senha;
+        if (senha == null) {
+            return "";
+        }
+        return senha;
     }
 
     private static String[] hashesFicticios() {

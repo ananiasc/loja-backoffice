@@ -12,11 +12,15 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Entity
 @Table(name = "usuario")
 public class Usuario extends Auditado {
+
+    private static final Pattern FORMATO_DO_LOGIN = Pattern.compile("[a-z0-9._@-]{3,60}");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,11 +50,9 @@ public class Usuario extends Auditado {
     protected Usuario() {
     }
 
-    public Usuario(String login, String nome, String senha) {
+    public Usuario(String login, String nome) {
         this.login = login;
         this.nome = nome;
-        this.senha = senha;
-        this.dataAlteracaoSenha = Instant.now();
     }
 
     public Long getId() {
@@ -97,5 +99,16 @@ public class Usuario extends Auditado {
     public void trocarPerfis(Set<Perfil> novos) {
         perfis.clear();
         perfis.addAll(novos);
+    }
+
+    public static String normalizarLogin(String login) {
+        if (login == null) {
+            return "";
+        }
+        return login.strip().toLowerCase(Locale.ROOT);
+    }
+
+    public static boolean loginValido(String loginNormalizado) {
+        return loginNormalizado != null && FORMATO_DO_LOGIN.matcher(loginNormalizado).matches();
     }
 }

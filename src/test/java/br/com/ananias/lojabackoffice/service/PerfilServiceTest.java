@@ -1,17 +1,19 @@
 package br.com.ananias.lojabackoffice.service;
 
-import br.com.ananias.lojabackoffice.dto.PerfilForm;
-import br.com.ananias.lojabackoffice.dto.PerfilResumo;
-import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.repository.PerfilRepository;
-import br.com.ananias.lojabackoffice.support.Cenario;
 import br.com.ananias.lojabackoffice.TesteDeIntegracao;
-import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.dto.GrupoDePermissoes;
-import br.com.ananias.lojabackoffice.repository.PermissaoRepository;
+import br.com.ananias.lojabackoffice.dto.ItemDePermissao;
+import br.com.ananias.lojabackoffice.dto.PerfilFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.PerfilForm;
+import br.com.ananias.lojabackoffice.dto.PerfilListaDTO;
+import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
-import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Usuario;
+import br.com.ananias.lojabackoffice.repository.PerfilRepository;
+import br.com.ananias.lojabackoffice.repository.PermissaoRepository;
+import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.support.Cenario;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,7 +81,7 @@ class PerfilServiceTest {
         servico.alterar(alteracao, List.of("PRODUTO_VISUALIZAR"));
         assertThat(servico.detalhar(id).isAtivo()).isFalse();
         assertThat(servico.permissoesDe(id)).flatExtracting(GrupoDePermissoes::getItens)
-                .extracting(GrupoDePermissoes.Item::codigo).containsExactly("PRODUTO_VISUALIZAR");
+                .extracting(ItemDePermissao::getCodigo).containsExactly("PRODUTO_VISUALIZAR");
 
         servico.excluir(id);
         assertThat(perfis.findById(id)).isEmpty();
@@ -110,7 +112,7 @@ class PerfilServiceTest {
         assertThatThrownBy(() -> servico.paraAlterar(cenario.perfilAdministrador().getId()))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(servico.gruposParaEdicao(null)).flatExtracting(GrupoDePermissoes::getItens)
-                .extracting(GrupoDePermissoes.Item::codigo)
+                .extracting(ItemDePermissao::getCodigo)
                 .containsExactlyInAnyOrder("PERFIL_VISUALIZAR", "PERFIL_INCLUIR", "PERFIL_ALTERAR", "PRODUTO_VISUALIZAR");
 
         Long id = servico.incluir(form(Cenario.unico("b"), false), List.of("PRODUTO_VISUALIZAR"));
@@ -140,8 +142,7 @@ class PerfilServiceTest {
         Perfil perfil = cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR);
         Usuario usuario = cenario.usuario(perfil);
         String sessao = UUID.randomUUID().toString();
-        registro.registerNewSession(sessao, new UsuarioLogado(usuario.getId(), usuario.getLogin(), usuario.getNome(),
-                List.of()));
+        registro.registerNewSession(sessao, new UsuarioLogado(usuario, List.of()));
         cenario.comoAdministrador();
 
         PerfilForm form = servico.paraAlterar(perfil.getId());
@@ -159,7 +160,9 @@ class PerfilServiceTest {
         Long administrador = cenario.perfilAdministrador().getId();
         cenario.comoUsuario(operador);
 
-        assertThat(servico.listar(null)).extracting(PerfilResumo::getId)
+        PerfilFiltroDTO filtro = new PerfilFiltroDTO();
+        filtro.prepararPaginacao(0, 1000);
+        assertThat(servico.buscaPaginada(filtro)).extracting(PerfilListaDTO::getId)
                 .contains(dentro.getId()).doesNotContain(acima.getId(), administrador);
         assertThatThrownBy(() -> servico.detalhar(acima.getId())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.permissoesDe(administrador)).isInstanceOf(AccessDeniedException.class);

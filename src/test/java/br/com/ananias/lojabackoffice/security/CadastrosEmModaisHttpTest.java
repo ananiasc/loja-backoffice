@@ -87,12 +87,12 @@ class CadastrosEmModaisHttpTest {
         String forjado = Cenario.unico("forjado");
         navegador.entrar(leitor.getLogin(), Cenario.SENHA);
         String pagina = navegador.abrir(USUARIOS).body();
-        filtrar(USUARIOS, pagina, alvo.getLogin());
+        filtrar(naLista(USUARIOS, pagina), alvo.getLogin());
 
-        HttpResponse<String> visualizar = executar(USUARIOS, pagina, "lista:tabela:0:visualizar");
-        HttpResponse<String> alterar = executar(USUARIOS, pagina, "lista:tabela:0:alterar");
-        HttpResponse<String> novo = executar(USUARIOS, pagina, "lista:novo");
-        HttpResponse<String> excluir = executar(USUARIOS, pagina, "lista:tabela:0:excluir");
+        HttpResponse<String> visualizar = executar(naLista(USUARIOS, pagina), "lista:tabela:0:visualizar");
+        HttpResponse<String> alterar = executar(naLista(USUARIOS, pagina), "lista:tabela:0:alterar");
+        HttpResponse<String> novo = executar(naLista(USUARIOS, pagina), "lista:novo");
+        HttpResponse<String> excluir = executar(naLista(USUARIOS, pagina), "lista:tabela:0:excluir");
         HttpResponse<String> salvar = navegador.executar(AcaoAjax.em(USUARIOS)
                 .botao("cadastroUsuarioModalForm", "cadastroUsuarioModalForm:salvar")
                 .campo(FORMULARIO_DE_USUARIO, forjado)
@@ -118,8 +118,8 @@ class CadastrosEmModaisHttpTest {
         Usuario alvo = cenario.usuario(original);
         navegador.entrar(operador.getLogin(), Cenario.SENHA);
         String pagina = navegador.abrir(USUARIOS).body();
-        filtrar(USUARIOS, pagina, alvo.getLogin());
-        HttpResponse<String> aberto = executar(USUARIOS, pagina, "lista:tabela:0:alterar");
+        filtrar(naLista(USUARIOS, pagina), alvo.getLogin());
+        HttpResponse<String> aberto = executar(naLista(USUARIOS, pagina), "lista:tabela:0:alterar");
         assertThat(aberto.body()).contains(FORMULARIO_DE_USUARIO);
 
         cenario.trocarPerfis(alvo, cenario.perfilAdministrador());
@@ -130,9 +130,9 @@ class CadastrosEmModaisHttpTest {
                 .campo("cadastroUsuarioModalForm:nome", "Rebaixado")
                 .campo("cadastroUsuarioModalForm:perfis", original.getId().toString())
                 .daPagina(pagina));
-        HttpResponse<String> reabrir = executar(USUARIOS, pagina, "lista:tabela:0:alterar");
-        HttpResponse<String> visualizar = executar(USUARIOS, pagina, "lista:tabela:0:visualizar");
-        HttpResponse<String> excluir = executar(USUARIOS, pagina, "lista:tabela:0:excluir");
+        HttpResponse<String> reabrir = executar(naLista(USUARIOS, pagina), "lista:tabela:0:alterar");
+        HttpResponse<String> visualizar = executar(naLista(USUARIOS, pagina), "lista:tabela:0:visualizar");
+        HttpResponse<String> excluir = executar(naLista(USUARIOS, pagina), "lista:tabela:0:excluir");
 
         assertThat(List.of(salvar, reabrir, visualizar, excluir))
                 .allSatisfy(resposta -> assertThat(resposta.body()).contains(ACESSO_NEGADO));
@@ -148,8 +148,8 @@ class CadastrosEmModaisHttpTest {
         Perfil alvo = cenario.perfil(CodigoPermissao.PRODUTO_VISUALIZAR);
         navegador.entrar(operador.getLogin(), Cenario.SENHA);
         String pagina = navegador.abrir(PERFIS).body();
-        filtrar(PERFIS, pagina, alvo.getNome());
-        assertThat(executar(PERFIS, pagina, "lista:tabela:0:alterar").body()).contains(FORMULARIO_DE_PERFIL);
+        filtrar(naLista(PERFIS, pagina), alvo.getNome());
+        assertThat(executar(naLista(PERFIS, pagina), "lista:tabela:0:alterar").body()).contains(FORMULARIO_DE_PERFIL);
 
         cenario.tornarAdministrador(alvo);
 
@@ -157,9 +157,9 @@ class CadastrosEmModaisHttpTest {
                 .botao("cadastroPerfilModalForm", "cadastroPerfilModalForm:salvar")
                 .campo(FORMULARIO_DE_PERFIL, "Rebaixado")
                 .daPagina(pagina));
-        HttpResponse<String> reabrir = executar(PERFIS, pagina, "lista:tabela:0:alterar");
-        HttpResponse<String> visualizar = executar(PERFIS, pagina, "lista:tabela:0:visualizar");
-        HttpResponse<String> excluir = executar(PERFIS, pagina, "lista:tabela:0:excluir");
+        HttpResponse<String> reabrir = executar(naLista(PERFIS, pagina), "lista:tabela:0:alterar");
+        HttpResponse<String> visualizar = executar(naLista(PERFIS, pagina), "lista:tabela:0:visualizar");
+        HttpResponse<String> excluir = executar(naLista(PERFIS, pagina), "lista:tabela:0:excluir");
 
         assertThat(List.of(salvar, reabrir, visualizar, excluir))
                 .allSatisfy(resposta -> assertThat(resposta.body()).contains(ACESSO_NEGADO));
@@ -176,8 +176,8 @@ class CadastrosEmModaisHttpTest {
         Usuario alvo = cenario.usuario(perfil);
         navegador.entrar(operador.getLogin(), Cenario.SENHA);
         String pagina = navegador.abrir(USUARIOS).body();
-        filtrar(USUARIOS, pagina, alvo.getLogin());
-        executar(USUARIOS, pagina, "lista:tabela:0:alterar");
+        filtrar(naLista(USUARIOS, pagina), alvo.getLogin());
+        executar(naLista(USUARIOS, pagina), "lista:tabela:0:alterar");
 
         HttpResponse<String> senhaFraca = navegador.executar(AcaoAjax.em(USUARIOS)
                 .botao("cadastroUsuarioModalForm", "cadastroUsuarioModalForm:salvar")
@@ -209,7 +209,7 @@ class CadastrosEmModaisHttpTest {
         String login = Cenario.unico("modal");
         navegador.entrar(operador.getLogin(), Cenario.SENHA);
         String pagina = navegador.abrir(USUARIOS).body();
-        assertThat(executar(USUARIOS, pagina, "lista:novo").body()).contains(FORMULARIO_DE_USUARIO);
+        assertThat(executar(naLista(USUARIOS, pagina), "lista:novo").body()).contains(FORMULARIO_DE_USUARIO);
 
         HttpResponse<String> salvar = navegador.executar(AcaoAjax.em(USUARIOS)
                 .botao("cadastroUsuarioModalForm", "cadastroUsuarioModalForm:salvar")
@@ -225,15 +225,17 @@ class CadastrosEmModaisHttpTest {
         assertThat(cenario.existeUsuario(login)).isTrue();
     }
 
-    private void filtrar(String caminho, String pagina, String texto) {
-        navegador.executar(AcaoAjax.em(caminho)
-                .botao("lista", "lista:buscar")
+    private void filtrar(AcaoAjax naLista, String texto) {
+        navegador.executar(naLista.botao("lista", "lista:pesquisar")
                 .campo("lista:texto", texto)
-                .campo("lista:situacao_input", "TODOS")
-                .daPagina(pagina));
+                .campo("lista:situacao_input", "TODOS"));
     }
 
-    private HttpResponse<String> executar(String caminho, String pagina, String botao) {
-        return navegador.executar(AcaoAjax.em(caminho).botao("lista", botao).daPagina(pagina));
+    private HttpResponse<String> executar(AcaoAjax naLista, String botao) {
+        return navegador.executar(naLista.botao("lista", botao));
+    }
+
+    private static AcaoAjax naLista(String caminho, String pagina) {
+        return AcaoAjax.em(caminho).daPagina(pagina);
     }
 }

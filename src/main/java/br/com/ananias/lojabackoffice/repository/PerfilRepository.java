@@ -2,13 +2,14 @@ package br.com.ananias.lojabackoffice.repository;
 
 import br.com.ananias.lojabackoffice.model.Perfil;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface PerfilRepository extends JpaRepository<Perfil, Long> {
+public interface PerfilRepository extends JpaRepository<Perfil, Long>, JpaSpecificationExecutor<Perfil> {
 
     @Query("select distinct p from Perfil p left join fetch p.permissoes order by p.nome")
     List<Perfil> findAllComPermissoes();

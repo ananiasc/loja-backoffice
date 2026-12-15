@@ -1,18 +1,21 @@
 package br.com.ananias.lojabackoffice.service;
 
+import br.com.ananias.lojabackoffice.TesteDeIntegracao;
 import br.com.ananias.lojabackoffice.dto.OpcaoPerfil;
+import br.com.ananias.lojabackoffice.dto.UsuarioFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.UsuarioForm;
-import br.com.ananias.lojabackoffice.dto.UsuarioResumo;
+import br.com.ananias.lojabackoffice.dto.UsuarioListaDTO;
+import br.com.ananias.lojabackoffice.exception.NegocioException;
+import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
-import br.com.ananias.lojabackoffice.support.Cenario;
-import br.com.ananias.lojabackoffice.TesteDeIntegracao;
-import br.com.ananias.lojabackoffice.exception.NegocioException;
-import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.support.Cenario;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.primefaces.model.SortMeta;
+import org.primefaces.model.SortOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,29 +67,29 @@ class UsuarioServiceTest {
         cenario.comoAdministrador();
         Perfil perfil = cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR);
 
-        assertThatThrownBy(() -> servico.incluir(form("Joao.Silva", "João", "curta1", perfil)))
+        assertThatThrownBy(() -> servico.incluir(comSenha(form("Joao.Silva", perfil), "curta1")))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("8 caracteres");
-        assertThatThrownBy(() -> servico.incluir(form("joao", "João", "somenteletras", perfil)))
+        assertThatThrownBy(() -> servico.incluir(comSenha(form("joao", perfil), "somenteletras")))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("letra e número");
-        assertThatThrownBy(() -> servico.incluir(form("jo\u0000ao", "João", "Senha12345", perfil)))
+        assertThatThrownBy(() -> servico.incluir(form("jo\u0000ao", perfil)))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("login");
-        assertThatThrownBy(() -> servico.incluir(form("joao2", "Jo\u0007ão", "Senha12345", perfil)))
+        assertThatThrownBy(() -> servico.incluir(comNome(form("joao2", perfil), "Jo\u0007ão")))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("controle");
-        assertThatThrownBy(() -> servico.incluir(form("joao3", "x".repeat(121), "Senha12345", perfil)))
+        assertThatThrownBy(() -> servico.incluir(comNome(form("joao3", perfil), "x".repeat(121))))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("120");
-        UsuarioForm semPerfil = form(Cenario.unico("sem"), "Sem perfil", "Senha12345");
+        UsuarioForm semPerfil = form(Cenario.unico("sem"));
         assertThatThrownBy(() -> servico.incluir(semPerfil))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("perfil");
 
         String login = Cenario.unico("Maria.");
-        Long id = servico.incluir(form(login, "  Maria  ", "Senha12345", perfil));
+        Long id = servico.incluir(comNome(form(login, perfil), "  Maria  "));
 
         Usuario salvo = usuarios.findById(id).orElseThrow();
         assertThat(salvo.getLogin()).isEqualTo(login.toLowerCase());
         assertThat(salvo.getNome()).isEqualTo("Maria");
         assertThat(salvo.getSenha()).startsWith("$2a$12$");
         assertThat(salvo.getUsuarioInclusao()).isEqualTo(usuarios.findByLogin(TesteDeIntegracao.ADMIN).orElseThrow().getId());
-        assertThatThrownBy(() -> servico.incluir(form(login.toUpperCase(), "Outra", "Senha12345", perfil)))
+        assertThatThrownBy(() -> servico.incluir(form(login.toUpperCase(), perfil)))
                 .isInstanceOf(NegocioException.class).hasMessageContaining("Já existe");
     }
 
@@ -95,7 +99,7 @@ class UsuarioServiceTest {
         cenario.comoUsuario(semPermissao);
         Perfil perfil = cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR);
 
-        assertThatThrownBy(() -> servico.incluir(form(Cenario.unico("x"), "X", "Senha12345", perfil)))
+        assertThatThrownBy(() -> servico.incluir(form(Cenario.unico("x"), perfil)))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.excluir(semPermissao.getId())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.paraAlterar(semPermissao.getId())).isInstanceOf(AccessDeniedException.class);
@@ -110,16 +114,16 @@ class UsuarioServiceTest {
         Perfil maior = cenario.perfil(CodigoPermissao.PERFIL_ALTERAR);
         cenario.comoUsuario(operador);
 
-        assertThatThrownBy(() -> servico.incluir(form(Cenario.unico("y"), "Y", "Senha12345", cenario.perfilAdministrador())))
+        assertThatThrownBy(() -> servico.incluir(form(Cenario.unico("y"), cenario.perfilAdministrador())))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> servico.incluir(form(Cenario.unico("y"), "Y", "Senha12345", maior)))
+        assertThatThrownBy(() -> servico.incluir(form(Cenario.unico("y"), maior)))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.paraAlterar(administrador.getId())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.excluir(administrador.getId())).isInstanceOf(AccessDeniedException.class);
         assertThat(servico.opcoesDePerfil()).extracting(OpcaoPerfil::getId)
                 .contains(gestor.getId()).doesNotContain(maior.getId(), cenario.perfilAdministrador().getId());
 
-        Long id = servico.incluir(form(Cenario.unico("z"), "Z", "Senha12345", gestor));
+        Long id = servico.incluir(form(Cenario.unico("z"), gestor));
         assertThat(usuarios.findById(id)).isPresent();
     }
 
@@ -194,15 +198,27 @@ class UsuarioServiceTest {
     @Test
     void listaComFiltroSemInterpretarCuringas() {
         String marca = "filtro" + UUID.randomUUID().toString().substring(0, 6);
-        cenario.usuario(marca + "a", true, cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
-        cenario.usuario(marca + "b", false, cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
+        cenario.usuario(marca + "a", cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
+        cenario.inativar(cenario.usuario(marca + "b", cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR)));
         cenario.comoAdministrador();
 
-        assertThat(servico.listar(marca, null)).extracting(UsuarioResumo::getLogin).containsExactlyInAnyOrder(marca + "a", marca + "b");
-        assertThat(servico.listar(marca, true)).extracting(UsuarioResumo::getLogin).containsExactly(marca + "a");
-        assertThat(servico.listar(marca, false)).extracting(UsuarioResumo::getLogin).containsExactly(marca + "b");
-        assertThat(servico.listar("%", null)).isEmpty();
-        assertThatThrownBy(() -> servico.listar("a\u0000", null)).isInstanceOf(NegocioException.class);
+        assertThat(listar(marca, "TODOS")).extracting(UsuarioListaDTO::getLogin)
+                .containsExactlyInAnyOrder(marca + "a", marca + "b");
+        assertThat(servico.buscaPaginada(filtro(marca, "TODOS")).getTotalElements()).isEqualTo(2);
+        assertThat(listar(marca, "ATIVOS")).extracting(UsuarioListaDTO::getLogin).containsExactly(marca + "a");
+        assertThat(listar(marca, "INATIVOS")).extracting(UsuarioListaDTO::getLogin).containsExactly(marca + "b");
+        assertThat(listar("%", "TODOS")).isEmpty();
+        assertThatThrownBy(() -> listar("a\u0000", "TODOS")).isInstanceOf(NegocioException.class);
+        UsuarioFiltroDTO decrescente = filtro(marca, "TODOS");
+        decrescente.prepararPaginacao(0, 1);
+        decrescente.prepararFiltros(Map.of("login",
+                SortMeta.builder().field("login").order(SortOrder.DESCENDING).build()), null);
+        assertThat(servico.buscaPaginada(decrescente)).extracting(UsuarioListaDTO::getLogin)
+                .containsExactly(marca + "b");
+        UsuarioFiltroDTO segundaPagina = filtro(marca, "TODOS");
+        segundaPagina.prepararPaginacao(1, 1);
+        assertThat(servico.buscaPaginada(segundaPagina)).extracting(UsuarioListaDTO::getLogin)
+                .containsExactly(marca + "b");
     }
 
     @Test
@@ -213,8 +229,10 @@ class UsuarioServiceTest {
         Usuario acima = cenario.usuario(cenario.perfil(CodigoPermissao.PERFIL_EXCLUIR));
         cenario.comoUsuario(operador);
 
-        assertThat(servico.listar(null, null)).extracting(UsuarioResumo::getId)
+        assertThat(listar(null, "TODOS")).extracting(UsuarioListaDTO::getId)
                 .contains(operador.getId()).doesNotContain(administrador.getId(), acima.getId());
+        assertThat(servico.buscaPaginada(filtro(null, "TODOS")).getTotalElements())
+                .isEqualTo(listar(null, "TODOS").size());
         assertThatThrownBy(() -> servico.detalhar(administrador.getId())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.detalhar(acima.getId())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.perfisFixos(administrador.getId())).isInstanceOf(AccessDeniedException.class);
@@ -223,18 +241,42 @@ class UsuarioServiceTest {
 
     private String abrirSessao(Usuario usuario) {
         String id = UUID.randomUUID().toString();
-        UsuarioLogado principal = new UsuarioLogado(usuario.getId(), usuario.getLogin(), usuario.getNome(), List.of());
+        UsuarioLogado principal = new UsuarioLogado(usuario, List.of());
         registro.registerNewSession(id, principal);
         return id;
     }
 
-    private static UsuarioForm form(String login, String nome, String senha, Perfil... perfis) {
+    private static UsuarioForm form(String login, Perfil... perfis) {
         UsuarioForm form = new UsuarioForm();
         form.setLogin(login);
-        form.setNome(nome);
-        form.setSenha(senha);
-        form.setConfirmacao(senha);
+        form.setNome("Nome de teste");
+        form.setSenha("Senha12345");
+        form.setConfirmacao("Senha12345");
         form.setPerfis(Arrays.stream(perfis).map(Perfil::getId).toList());
         return form;
+    }
+
+    private static UsuarioForm comNome(UsuarioForm form, String nome) {
+        form.setNome(nome);
+        return form;
+    }
+
+    private static UsuarioForm comSenha(UsuarioForm form, String senha) {
+        form.setSenha(senha);
+        form.setConfirmacao(senha);
+        return form;
+    }
+
+    private List<UsuarioListaDTO> listar(String texto, String situacao) {
+        UsuarioFiltroDTO filtro = filtro(texto, situacao);
+        filtro.prepararPaginacao(0, 1000);
+        return servico.buscaPaginada(filtro).getContent();
+    }
+
+    private static UsuarioFiltroDTO filtro(String texto, String situacao) {
+        UsuarioFiltroDTO filtro = new UsuarioFiltroDTO();
+        filtro.setTexto(texto);
+        filtro.setSituacao(situacao);
+        return filtro;
     }
 }

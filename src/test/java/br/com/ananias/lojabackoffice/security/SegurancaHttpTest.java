@@ -1,12 +1,12 @@
 package br.com.ananias.lojabackoffice.security;
 
+import br.com.ananias.lojabackoffice.TesteDeIntegracao;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.model.Perfil;
+import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.support.AcaoAjax;
 import br.com.ananias.lojabackoffice.support.Cenario;
 import br.com.ananias.lojabackoffice.support.Navegador;
-import br.com.ananias.lojabackoffice.TesteDeIntegracao;
-import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.model.Usuario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +55,8 @@ class SegurancaHttpTest {
 
     @Test
     void senhaErradaUsuarioInexistenteInativoESemPerfilRecebemAMesmaResposta() {
-        Usuario inativo = cenario.usuario(Cenario.unico("inativo"), false, cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
+        Usuario inativo = cenario.inativar(
+                cenario.usuario(Cenario.unico("inativo"), cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR)));
         Usuario semPerfilAtivo = cenario.usuario(cenario.perfilInativo());
 
         List<HttpResponse<String>> respostas = List.of(
@@ -264,8 +265,8 @@ class SegurancaHttpTest {
 
         HttpResponse<String> bloqueado = navegador.entrar(usuario.getLogin(), Cenario.SENHA);
 
-        assertThat(Navegador.destino(bloqueado)).isEqualTo("/login.xhtml?erro=tentativas");
-        assertThat(navegador.abrir("/login.xhtml?erro=tentativas").body()).contains("Muitas tentativas");
+        assertThat(Navegador.destino(bloqueado)).isEqualTo("/login.xhtml?erro=credenciais");
+        assertThat(navegador.abrir("/login.xhtml?erro=credenciais").body()).contains("Usuário ou senha inválidos.");
         assertThat(Navegador.destino(new Navegador(porta).entrar(ADMIN, SENHA_ADMIN))).isEqualTo("/app/inicio.xhtml");
     }
 

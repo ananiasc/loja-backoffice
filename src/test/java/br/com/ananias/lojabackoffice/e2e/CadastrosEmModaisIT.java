@@ -1,9 +1,9 @@
-package br.com.ananias.lojabackoffice.browser;
+package br.com.ananias.lojabackoffice.e2e;
 
-import br.com.ananias.lojabackoffice.TesteDeIntegracao;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Perfil;
-import br.com.ananias.lojabackoffice.support.Cenario;
+import br.com.ananias.lojabackoffice.model.Usuario;
+import com.microsoft.playwright.Locator;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,9 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
-import static br.com.ananias.lojabackoffice.TesteDeIntegracao.ADMIN;
-import static br.com.ananias.lojabackoffice.TesteDeIntegracao.SENHA_ADMIN;
+import static br.com.ananias.lojabackoffice.e2e.TesteDeIntegracao.ADMIN;
+import static br.com.ananias.lojabackoffice.e2e.TesteDeIntegracao.SENHA_ADMIN;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 @TesteDeIntegracao
@@ -23,6 +24,8 @@ class CadastrosEmModaisIT {
     private static final List<FormaDeFechar> FORMAS = List.of(FormaDeFechar.ESC, FormaDeFechar.X,
             FormaDeFechar.BOTAO, FormaDeFechar.ESC);
     private static final List<Integer> LINHAS = List.of(0, 1, 0, 1);
+    private static final Pattern ACESSO_NEGADO = Pattern.compile(".*/acessoNegado\\.xhtml$");
+    private static final List<String> ACOES_RECUSADAS = List.of("alterar", "visualizar", "excluir");
 
     @LocalServerPort
     private int porta;
@@ -148,6 +151,133 @@ class CadastrosEmModaisIT {
 
         tela.clicar("lista:limpar");
         assertThat(tela.id("lista:texto")).hasValue("");
+    }
+
+    @Test
+    void incluiUsuarioPeloModal() {
+        Perfil perfil = cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR);
+        String login = Cenario.unico("modal");
+        tela.abrir("/app/usuarios.xhtml");
+
+        tela.abrirModal("lista:novo", "cadastroUsuarioModal");
+        tela.id("cadastroUsuarioModalForm:login").fill(login);
+        tela.id("cadastroUsuarioModalForm:nome").fill("Incluído pelo modal");
+        escolherPerfil(perfil);
+        tela.id("cadastroUsuarioModalForm:senha").fill("Modal1234");
+        tela.id("cadastroUsuarioModalForm:confirmacao").fill("Modal1234");
+        salvar("cadastroUsuarioModal");
+
+        assertThat(tela.pagina().locator(".ui-growl")).containsText("Usuário incluído");
+        Assertions.assertThat(cenario.existeUsuario(login)).isTrue();
+    }
+
+    @Test
+    void validacaoEConflitoDeVersaoFicamNoModal() {
+        Usuario alvo = cenario.usuario(cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
+        tela.abrir("/app/usuarios.xhtml");
+        tela.pesquisar(alvo.getLogin());
+        tela.abrirModal("lista:tabela:0:alterar", "cadastroUsuarioModal");
+        tela.id("cadastroUsuarioModalForm:nome").fill("Novo nome");
+        tela.id("cadastroUsuarioModalForm:senha").fill("fraca");
+        tela.id("cadastroUsuarioModalForm:confirmacao").fill("fraca");
+
+        tela.clicar("cadastroUsuarioModalForm:salvar");
+        assertThat(tela.id("cadastroUsuarioModal")).isVisible();
+        assertThat(tela.id("cadastroUsuarioModal")).containsText("8 caracteres");
+
+        cenario.renomear(alvo, "Mudado por outra pessoa");
+        tela.id("cadastroUsuarioModalForm:senha").fill("");
+        tela.id("cadastroUsuarioModalForm:confirmacao").fill("");
+        tela.clicar("cadastroUsuarioModalForm:salvar");
+
+        assertThat(tela.id("cadastroUsuarioModal")).isVisible();
+        assertThat(tela.id("cadastroUsuarioModal")).containsText("alterado por outra pessoa");
+        Assertions.assertThat(cenario.recarregar(alvo).getNome()).isEqualTo("Mudado por outra pessoa");
+    }
+
+    @Test
+    void semConcessaoSobreOUsuarioOServidorRecusaMesmoComOBotaoNaTela() {
+        Usuario operador = cenario.usuario(cenario.perfil(CodigoPermissao.USUARIO_VISUALIZAR,
+                CodigoPermissao.USUARIO_ALTERAR, CodigoPermissao.USUARIO_EXCLUIR));
+        trocarDeUsuario(operador);
+        Usuario salvo = cenario.usuario(cenario.perfil(CodigoPermissao.USUARIO_VISUALIZAR));
+        tela.abrir("/app/usuarios.xhtml");
+        tela.pesquisar(salvo.getLogin());
+        tela.abrirModal("lista:tabela:0:alterar", "cadastroUsuarioModal");
+        String nome = salvo.getNome();
+
+        cenario.trocarPerfis(salvo, cenario.perfilAdministrador());
+        tela.id("cadastroUsuarioModalForm:nome").fill("Rebaixado");
+        tela.clicar("cadastroUsuarioModalForm:salvar");
+
+        assertThat(tela.pagina()).hasURL(ACESSO_NEGADO);
+        Assertions.assertThat(cenario.recarregar(salvo).getNome()).isEqualTo(nome);
+        for (String acao : ACOES_RECUSADAS) {
+            Usuario alvo = cenario.usuario(cenario.perfil(CodigoPermissao.USUARIO_VISUALIZAR));
+            tela.abrir("/app/usuarios.xhtml");
+            tela.pesquisar(alvo.getLogin());
+            cenario.trocarPerfis(alvo, cenario.perfilAdministrador());
+
+            acionar(acao);
+
+            assertThat(tela.pagina()).hasURL(ACESSO_NEGADO);
+            Assertions.assertThat(cenario.existeUsuario(alvo.getLogin())).as(acao).isTrue();
+            Assertions.assertThat(cenario.recarregar(alvo).getPerfis()).as(acao)
+                    .extracting(Perfil::isAdministrador).containsExactly(true);
+        }
+    }
+
+    @Test
+    void semConcessaoSobreOPerfilOServidorRecusaMesmoComOBotaoNaTela() {
+        Usuario operador = cenario.usuario(cenario.perfil(CodigoPermissao.PERFIL_VISUALIZAR,
+                CodigoPermissao.PERFIL_ALTERAR, CodigoPermissao.PERFIL_EXCLUIR, CodigoPermissao.PRODUTO_VISUALIZAR));
+        trocarDeUsuario(operador);
+        Perfil salvo = cenario.perfil(CodigoPermissao.PRODUTO_VISUALIZAR);
+        tela.abrir("/app/perfis.xhtml");
+        tela.pesquisar(salvo.getNome());
+        tela.abrirModal("lista:tabela:0:alterar", "cadastroPerfilModal");
+
+        cenario.tornarAdministrador(salvo);
+        tela.id("cadastroPerfilModalForm:nome").fill("Rebaixado");
+        tela.clicar("cadastroPerfilModalForm:salvar");
+
+        assertThat(tela.pagina()).hasURL(ACESSO_NEGADO);
+        Assertions.assertThat(cenario.recarregar(salvo).getNome()).isEqualTo(salvo.getNome());
+        for (String acao : ACOES_RECUSADAS) {
+            Perfil alvo = cenario.perfil(CodigoPermissao.PRODUTO_VISUALIZAR);
+            tela.abrir("/app/perfis.xhtml");
+            tela.pesquisar(alvo.getNome());
+            cenario.tornarAdministrador(alvo);
+
+            acionar(acao);
+
+            assertThat(tela.pagina()).hasURL(ACESSO_NEGADO);
+            Assertions.assertThat(cenario.existePerfil(alvo.getId())).as(acao).isTrue();
+            Assertions.assertThat(cenario.recarregar(alvo).isAdministrador()).as(acao).isTrue();
+        }
+    }
+
+    private void trocarDeUsuario(Usuario usuario) {
+        tela.sair();
+        tela.entrar(usuario.getLogin(), Cenario.SENHA);
+    }
+
+    private void acionar(String acao) {
+        tela.pagina().waitForNavigation(() -> {
+            tela.id("lista:tabela:0:" + acao).click();
+            if ("excluir".equals(acao)) {
+                tela.pagina().locator(".ui-confirmdialog-yes").click();
+            }
+        });
+    }
+
+    private void escolherPerfil(Perfil perfil) {
+        tela.id("cadastroUsuarioModalForm:perfis").click();
+        Locator.LocatorOptions comONome = new Locator.LocatorOptions().setHasText(perfil.getNome());
+        Locator painel = tela.id("cadastroUsuarioModalForm:perfis_panel");
+        painel.locator("li", comONome).locator(".ui-chkbox-box").click();
+        painel.locator(".ui-selectcheckboxmenu-close").click();
+        assertThat(painel).isHidden();
     }
 
     private void validacaoFicaDentroDoModal(String modal, String campo) {

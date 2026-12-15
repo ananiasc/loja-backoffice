@@ -1,9 +1,7 @@
-package br.com.ananias.lojabackoffice.browser;
+package br.com.ananias.lojabackoffice.e2e;
 
-import br.com.ananias.lojabackoffice.TesteDeIntegracao;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Usuario;
-import br.com.ananias.lojabackoffice.support.Cenario;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,8 +11,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 import java.util.regex.Pattern;
 
-import static br.com.ananias.lojabackoffice.TesteDeIntegracao.ADMIN;
-import static br.com.ananias.lojabackoffice.TesteDeIntegracao.SENHA_ADMIN;
+import static br.com.ananias.lojabackoffice.e2e.TesteDeIntegracao.ADMIN;
+import static br.com.ananias.lojabackoffice.e2e.TesteDeIntegracao.SENHA_ADMIN;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 @TesteDeIntegracao

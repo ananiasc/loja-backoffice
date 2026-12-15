@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.browser;
+package br.com.ananias.lojabackoffice.e2e;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Playwright;

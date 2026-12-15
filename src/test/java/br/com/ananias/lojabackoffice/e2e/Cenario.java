@@ -1,17 +1,12 @@
-package br.com.ananias.lojabackoffice.support;
+package br.com.ananias.lojabackoffice.e2e;
 
-import br.com.ananias.lojabackoffice.TesteDeIntegracao;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.repository.PerfilRepository;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
-import br.com.ananias.lojabackoffice.security.Autoridades;
-import br.com.ananias.lojabackoffice.security.UsuarioLogado;
 import br.com.ananias.lojabackoffice.service.CatalogoDePermissoes;
 import org.springframework.boot.test.context.TestComponent;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -97,18 +92,6 @@ public class Cenario {
             usuario.trocarPerfis(Set.of(perfisDoUsuario));
             return usuarios.save(usuario);
         });
-    }
-
-    public UsuarioLogado comoUsuario(Usuario usuario) {
-        Usuario carregado = usuarios.buscarComPermissoes(usuario.getId()).orElseThrow();
-        UsuarioLogado logado = new UsuarioLogado(carregado, Autoridades.de(carregado));
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(logado, null, logado.getAuthorities()));
-        return logado;
-    }
-
-    public UsuarioLogado comoAdministrador() {
-        return comoUsuario(usuarios.findByLogin(TesteDeIntegracao.ADMIN).orElseThrow());
     }
 
     public void trocarPerfis(Usuario usuario, Perfil perfil) {

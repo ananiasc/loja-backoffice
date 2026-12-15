@@ -25,12 +25,9 @@ tabelas criadas aqui, com `ddl-auto: validate`.
   - `V0.3.0__cria_usuarios_perfis_e_permissoes.sql`: as tabelas do painel em `backoffice`, o perfil Administrador e as permissões.
 - Versão das migrações até o lançamento da 1.0.0: `0.x.y`. Evolução do banco (tabela, coluna, índice, dado novo de
   estrutura) sobe o `x` e zera o `y` (depois da `0.3.0` vem a `0.4.0`); correção de bug no banco sobe o `y` (`0.3.1`).
-  O teste `EstruturaDoSchemaPublicTest` falha se algum arquivo não seguir `V0.x.y__descricao_snake_case.sql`.
 - Para mudar a estrutura do banco, crie uma migração nova aqui, com a versão seguinte. Nunca edite uma migração já aplicada.
   Quando a mudança vier do backend (tabela ou coluna nova em `public`), ela é pedida pelo orquestrador e feita aqui; o
   backend só ajusta as entidades depois.
-- O teste `repository/EstruturaDoSchemaPublicTest` confere as tabelas e colunas de `public` que o backend mapeia, e
-  que o histórico é um só.
 
 ## Variáveis de ambiente
 
@@ -125,7 +122,7 @@ O nome de cada arquivo diz de qual componente ele é e é único no projeto; a p
 
 Pacotes são camadas, com nome em inglês; classes, métodos e campos em português, como no `loja-backend`:
 `config`, `controller` (beans JSF), `dto`, `exception`, `model`, `repository`, `service`, `security` (e
-`security/login`) e `util`. Nos testes, os auxiliares ficam em `support` e `TesteDeIntegracao` na raiz.
+`security/login`) e `util`. Nos testes, os de tela ficam em `e2e` (com o `TesteDeIntegracao`, o `BancoDeTeste` e o `Cenario`, que só eles usam) e as entidades em memória dos testes de service em `support`.
 
 ## Monitoramento
 
@@ -138,23 +135,28 @@ Pacotes são camadas, com nome em inglês; classes, métodos e campos em portugu
 ./mvnw test
 ```
 
-Os testes de integração sobem um PostgreSQL 16 em container (Testcontainers), então precisam do Docker.
+Roda os testes de service e de regra (senha, formato de login, tentativas, conferência de senha, specifications)
+com Mockito: repositories, `SessionRegistry` e demais dependências mockados, sem Spring e sem banco. `Acesso`,
+`Concessao` e o `Validator` são os reais, porque são a regra de permissão e de validação que o teste confere.
 
-### Testes de navegador
+Não há teste de banco, de migração nem de repository, e XHTML não tem teste próprio nem por HTTP simulando a página:
+tela se testa só com Playwright, em `e2e/`.
+
+### Testes de tela (E2E)
 
 ```bash
 ./mvnw verify
 ```
 
-Roda os testes rápidos e, depois, os testes de navegador (`src/test/java/.../browser/*IT.java`, pelo failsafe). Eles sobem a aplicação numa porta aleatória, com o mesmo PostgreSQL do Testcontainers, e a usam por um Chromium headless (Playwright for Java), conferindo:
+Roda os testes rápidos e, depois, os testes de tela (`src/test/java/.../e2e/*IT.java`, pelo failsafe). Eles sobem a aplicação numa porta aleatória, com o mesmo PostgreSQL do Testcontainers, e a usam por um Chromium headless (Playwright for Java), conferindo:
 
-- login, senha errada e saída;
-- modais de usuários, perfis e produtos (abrir, validar, salvar, fechar por Esc, X e Cancelar/Fechar e reabrir com outro registro);
-- o painel de perfis;
-- botões e menu de quem não tem permissão.
+- login: sem login toda página vai para o login, mensagem única para senha errada, usuário inexistente, inativo ou sem perfil, formulário de outra sessão não entra, limite de tentativas, cookie `HttpOnly`/`SameSite` trocado no login, logout só pelo botão, novo login encerra a sessão anterior;
+- menu e acesso conforme o perfil, incluir e alterar como permissões separadas, páginas antigas, templates e fragmentos fechados pela URL, cabeçalhos de segurança, página de erro sem detalhes e monitoramento;
+- modais de usuários, perfis e produtos (abrir, validar, incluir, salvar, conflito de versão, fechar por Esc, X e Cancelar/Fechar e reabrir com outro registro), o painel de perfis, a volta à primeira página ao pesquisar e a recusa do servidor sem concessão sobre o usuário ou perfil;
+- usuários logados: filtro, limpar e encerrar a sessão de outro usuário.
 
 Qualquer violação de CSP ou erro no console do navegador faz o teste falhar.
 
-Precisa do Docker. Na primeira execução, o Playwright baixa o Chromium para `~/Library/Caches/ms-playwright` (macOS) ou `~/.cache/ms-playwright` (Linux), o que exige acesso à internet.
+Só o E2E sobe a aplicação, com um PostgreSQL 16 em container (Testcontainers), e por isso precisa do Docker. Na primeira execução, o Playwright baixa o Chromium para `~/Library/Caches/ms-playwright` (macOS) ou `~/.cache/ms-playwright` (Linux), o que exige acesso à internet.
 
 Para rodar só um teste de navegador: `./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=CadastrosEmModaisIT`.

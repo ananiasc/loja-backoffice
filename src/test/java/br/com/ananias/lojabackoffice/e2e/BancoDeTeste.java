@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.support;
+package br.com.ananias.lojabackoffice.e2e;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

@@ -1,72 +1,136 @@
 package br.com.ananias.lojabackoffice.specifications;
 
-import br.com.ananias.lojabackoffice.TesteDeIntegracao;
-import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.dto.UsuarioLogadoFiltroDTO;
 import br.com.ananias.lojabackoffice.model.Usuario;
-import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
-import br.com.ananias.lojabackoffice.support.Cenario;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.jpa.domain.Specification;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.util.List;
-import java.util.UUID;
-import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
-@TesteDeIntegracao
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class SpecificationBuilderTest {
 
-    @Autowired
-    private UsuarioRepository usuarios;
+    private static final char ESCAPE = '\\';
 
-    @Autowired
-    private Cenario cenario;
+    @Mock
+    private Root<Usuario> root;
 
-    @Test
-    void cadaWhereIgnoraValorNuloOuVazio() {
-        long total = usuarios.count();
+    @Mock
+    private CriteriaBuilder cb;
 
-        assertThat(contar(builder -> builder.whereEqual("login", null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereNotEqual("login", null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereLike("login", null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereLike("login", "  "))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereIlike("nome", ""))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereIlike("nome", null, MatchMode.START))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereIn("id", List.of()))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereNotIn("id", null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereBetween("id", null, null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereGreaterThan("id", null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereTrue(null))).isEqualTo(total);
-        assertThat(contar(builder -> builder.whereFalse(null))).isEqualTo(total);
+    @Mock
+    private CriteriaQuery<?> consulta;
+
+    @Mock
+    private Path<String> caminho;
+
+    @Mock
+    private Expression<String> minusculo;
+
+    @Mock
+    private Predicate condicao;
+
+    @Mock
+    private Predicate tudo;
+
+    @Mock
+    private Predicate nada;
+
+    @BeforeEach
+    void montar() {
+        when(root.<String>get(anyString())).thenReturn(caminho);
+        when(caminho.<String>get(anyString())).thenReturn(caminho);
+        when(cb.lower(any())).thenReturn(minusculo);
+        when(cb.conjunction()).thenReturn(tudo);
+        when(cb.disjunction()).thenReturn(nada);
     }
 
     @Test
-    void ilikeEscapaOsCuringasDigitados() {
-        String marca = "esc" + UUID.randomUUID().toString().substring(0, 6);
-        Usuario comum = cenario.usuario(marca + "ab", cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
-        cenario.usuario(marca + "_b", cenario.perfil(CodigoPermissao.INICIO_VISUALIZAR));
+    void cadaWhereIgnoraValorNuloOuVazio() {
+        Predicate resultado = SpecificationBuilder.create(root, cb)
+                .whereEqual("login", null)
+                .whereNotEqual("login", null)
+                .whereLike("login", null)
+                .whereLike("login", "  ")
+                .whereIlike("nome", "")
+                .whereIlike("nome", null, MatchMode.START)
+                .whereIn("id", List.of())
+                .whereNotIn("id", null)
+                .whereBetween("id", null, null)
+                .whereGreaterThan("id", null)
+                .whereTrue(null)
+                .whereFalse(null)
+                .build();
 
-        assertThat(contar(builder -> builder.whereIlike("login", marca.toUpperCase()))).isEqualTo(2);
-        assertThat(contar(builder -> builder.whereIlike("login", marca + "_b"))).isEqualTo(1);
-        assertThat(contar(builder -> builder.whereIlike("login", marca + "%"))).isZero();
-        assertThat(contar(builder -> builder.whereIlike("login", marca + "\\"))).isZero();
-        assertThat(contar(builder -> builder.whereIlike("login", comum.getLogin(), MatchMode.EXACT))).isEqualTo(1);
-        assertThat(contar(builder -> builder.whereIlike("login", marca, MatchMode.EXACT))).isZero();
-        assertThat(contar(builder -> builder.whereLike("login", "b", MatchMode.END)
-                .whereLike("login", marca, MatchMode.START))).isEqualTo(2);
+        assertThat(resultado).isSameAs(tudo);
+        verify(cb).conjunction();
+        verifyNoMoreInteractions(cb);
+    }
+
+    @Test
+    void ilikeUsaMinusculasEEscapaOsCuringasDigitados() {
+        SpecificationBuilder.create(root, cb).whereIlike("login", "  AB_c%\\  ").build();
+
+        verify(root).get("login");
+        verify(cb).like(minusculo, "%ab\\_c\\%\\\\%", ESCAPE);
+    }
+
+    @Test
+    void likeMantemAsMaiusculasERespeitaOModo() {
+        SpecificationBuilder.create(root, cb).whereLike("login", "Ab", MatchMode.START).build();
+
+        verify(cb).like(caminho, "Ab%", ESCAPE);
+        assertThat(MatchMode.END.toPattern("a_b")).isEqualTo("%a\\_b");
+        assertThat(MatchMode.EXACT.toPattern("100%")).isEqualTo("100\\%");
+        assertThat(MatchMode.ANYWHERE.toPattern("x")).isEqualTo("%x%");
     }
 
     @Test
     void buildOrSemCondicaoNaoTrazNadaEBuildTrazTudo() {
-        assertThat(usuarios.count((Specification<Usuario>) (root, query, cb) ->
-                SpecificationBuilder.create(root, cb).buildOr())).isZero();
-        assertThat(contar(builder -> builder)).isEqualTo(usuarios.count());
+        assertThat(SpecificationBuilder.create(root, cb).buildOr()).isSameAs(nada);
+        assertThat(SpecificationBuilder.create(root, cb).build()).isSameAs(tudo);
     }
 
-    private long contar(Function<SpecificationBuilder<Usuario>, SpecificationBuilder<Usuario>> condicoes) {
-        return usuarios.count((Specification<Usuario>) (root, query, cb) ->
-                condicoes.apply(SpecificationBuilder.create(root, cb)).build());
+    @Test
+    void campoComPontoNavegaPeloCaminho() {
+        SpecificationBuilder.create(root, cb).whereEqual("perfis.nome", "Vendas").build();
+
+        verify(root).get("perfis");
+        verify(caminho).get("nome");
+        verify(cb).equal(caminho, "Vendas");
+    }
+
+    @Test
+    void usuariosLogadosFiltramPelosLoginsComSessaoENomeELoginSemDiferenciarMaiusculas() {
+        when(caminho.in(List.of("maria", "joao"))).thenReturn(condicao);
+        UsuarioLogadoFiltroDTO filtro = new UsuarioLogadoFiltroDTO();
+        filtro.setNome("Maria");
+        filtro.setLogin("MARIA");
+
+        UsuarioLogadoSpecification.build(List.of("maria", "joao"), filtro).toPredicate(root, consulta, cb);
+
+        verify(caminho).in(List.of("maria", "joao"));
+        verify(root).get("nome");
+        verify(cb, times(2)).like(minusculo, "%maria%", ESCAPE);
     }
 }

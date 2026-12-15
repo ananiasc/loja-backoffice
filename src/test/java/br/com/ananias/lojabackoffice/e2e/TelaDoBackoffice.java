@@ -1,9 +1,11 @@
-package br.com.ananias.lojabackoffice.browser;
+package br.com.ananias.lojabackoffice.e2e;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
+import com.microsoft.playwright.options.Cookie;
 import com.microsoft.playwright.options.LoadState;
 
 import java.util.ArrayList;
@@ -15,6 +17,8 @@ public class TelaDoBackoffice implements AutoCloseable {
 
     private static final String VIGIA_DE_CSP = "document.addEventListener('securitypolicyviolation', "
             + "e => console.error('CSP-VIOLACAO ' + e.violatedDirective + ' ' + e.blockedURI));";
+    private static final String RECURSO_COM_ERRO = "Failed to load resource";
+    private static final String COOKIE_DA_SESSAO = "LOJA_BO_SESSAO";
     private static final String AJAX_PARADO = "() => !window.PrimeFaces || PrimeFaces.ajax.Queue.isEmpty()";
 
     private final String base;
@@ -43,9 +47,17 @@ public class TelaDoBackoffice implements AutoCloseable {
         return problemas;
     }
 
-    public void abrir(String caminho) {
-        pagina.navigate(base + caminho);
+    public Response abrir(String caminho) {
+        Response resposta = pagina.navigate(base + caminho);
         pagina.waitForLoadState(LoadState.NETWORKIDLE);
+        return resposta;
+    }
+
+    public Response abrirEsperandoErro(String caminho) {
+        int antes = problemas.size();
+        Response resposta = abrir(caminho);
+        problemas.subList(antes, problemas.size()).removeIf(problema -> problema.contains(RECURSO_COM_ERRO));
+        return resposta;
     }
 
     public void entrar(String login, String senha) {
@@ -54,6 +66,17 @@ public class TelaDoBackoffice implements AutoCloseable {
         pagina.fill("#senha", senha);
         pagina.waitForNavigation(() -> pagina.click("#entrar"));
         pagina.waitForLoadState(LoadState.NETWORKIDLE);
+    }
+
+    public Cookie cookieDaSessao() {
+        return contexto.cookies().stream()
+                .filter(cookie -> COOKIE_DA_SESSAO.equals(cookie.name))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public void apagarCookies() {
+        contexto.clearCookies();
     }
 
     public void sair() {

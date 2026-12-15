@@ -1,7 +1,5 @@
-package br.com.ananias.lojabackoffice;
+package br.com.ananias.lojabackoffice.e2e;
 
-import br.com.ananias.lojabackoffice.support.BancoDeTeste;
-import br.com.ananias.lojabackoffice.support.Cenario;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;

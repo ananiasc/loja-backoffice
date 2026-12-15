@@ -1,0 +1,265 @@
+const { test, expect } = require('../helpers/fixtures');
+const cenario = require('../helpers/cenario');
+const { entrar, sair } = require('../helpers/login');
+const { abrir, porId, clicar, growl, esperarAjax } = require('../helpers/primefaces');
+const { ACESSO_NEGADO } = require('../helpers/seguranca');
+const {
+  FORMAS_DE_FECHAR, linhas, primeiraCelula, pesquisar, abrirModal, fechar, salvar,
+} = require('../helpers/dialogos');
+
+const LINHAS_DA_REABERTURA = [0, 1, 0, 1];
+const ACOES_RECUSADAS = ['alterar', 'visualizar', 'excluir'];
+
+async function validacaoFicaDentroDoModal(page, modal, campo) {
+  await abrirModal(page, 'lista:novo', modal);
+  await porId(page, `${modal}Form:${campo}`).fill('');
+  await clicar(page, `${modal}Form:salvar`);
+  await expect(porId(page, modal)).toBeVisible();
+  await expect(porId(page, modal).locator('.ui-message-error').first()).toBeVisible();
+  await fechar(page, modal, 'esc');
+}
+
+async function reabreComOutroRegistro(page, { modal, campo, registros }) {
+  let botao = 'alterar';
+  if (!campo) {
+    botao = 'visualizar';
+  }
+  for (let vez = 0; vez < LINHAS_DA_REABERTURA.length; vez += 1) {
+    const linha = LINHAS_DA_REABERTURA[vez];
+    await abrirModal(page, `lista:tabela:${linha}:${botao}`, modal);
+    if (campo) {
+      await expect(porId(page, `${modal}Form:${campo}`)).toHaveValue(registros[linha]);
+    } else {
+      await expect(porId(page, modal)).toContainText(registros[linha]);
+    }
+    await expect(porId(page, modal).locator('.ui-message-error')).toHaveCount(0);
+    await expect(porId(page, modal).locator('.ui-messages-error')).toHaveCount(0);
+    await fechar(page, modal, FORMAS_DE_FECHAR[vez]);
+  }
+}
+
+async function escolherPerfil(page, perfil) {
+  await porId(page, 'cadastroUsuarioModalForm:perfis').click();
+  const painel = porId(page, 'cadastroUsuarioModalForm:perfis_panel');
+  await expect(painel).toBeVisible();
+  await painel.locator('li', { hasText: perfil.nome }).locator('.ui-chkbox-box').click();
+  await painel.locator('.ui-selectcheckboxmenu-close').click();
+  await expect(painel).toBeHidden();
+}
+
+async function trocarDeUsuario(page, usuario) {
+  await sair(page);
+  await entrar(page, { login: usuario.login, senha: cenario.SENHA });
+}
+
+async function acionarRecusado(page, acao) {
+  await Promise.all([
+    page.waitForURL(ACESSO_NEGADO),
+    (async () => {
+      await porId(page, `lista:tabela:0:${acao}`).click();
+      if (acao === 'excluir') {
+        await page.locator('.ui-confirm-dialog .ui-confirmdialog-yes').click();
+      }
+    })(),
+  ]);
+}
+
+test.describe.serial('Cadastros em modais', () => {
+  test.beforeEach(async ({ page }) => {
+    await entrar(page);
+  });
+
+  test('usuários', async ({ page }) => {
+    const marca = cenario.unico('e2e.nav');
+    const perfil = cenario.perfil('INICIO_VISUALIZAR');
+    cenario.usuarioChamado(`${marca}a`, perfil);
+    cenario.usuarioChamado(`${marca}b`, perfil);
+    await abrir(page, '/app/usuarios.xhtml');
+    await pesquisar(page, marca);
+    await expect(linhas(page)).toHaveCount(2);
+    const registros = [`${marca}a`, `${marca}b`];
+
+    await validacaoFicaDentroDoModal(page, 'cadastroUsuarioModal', 'login');
+    await reabreComOutroRegistro(page, { modal: 'cadastroUsuarioModal', campo: 'login', registros });
+    await reabreComOutroRegistro(page, { modal: 'visualizarUsuarioModal', registros });
+
+    const novoNome = `Nome ${marca}a alterado`;
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroUsuarioModal');
+    await porId(page, 'cadastroUsuarioModalForm:nome').fill(novoNome);
+    await salvar(page, 'cadastroUsuarioModal');
+    await expect(linhas(page).first()).toContainText(novoNome);
+  });
+
+  test('painel de perfis abre e fecha dentro do cadastro de usuário', async ({ page }) => {
+    const usuario = cenario.usuario(cenario.perfil('INICIO_VISUALIZAR'));
+    await abrir(page, '/app/usuarios.xhtml');
+    await pesquisar(page, usuario.login);
+    const painel = porId(page, 'cadastroUsuarioModalForm:perfis_panel');
+
+    for (let vez = 0; vez < 2; vez += 1) {
+      await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroUsuarioModal');
+      await expect(painel).toBeHidden();
+      await porId(page, 'cadastroUsuarioModalForm:perfis').click();
+      await expect(painel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(painel).toBeHidden();
+      await expect(porId(page, 'cadastroUsuarioModal')).toBeVisible();
+      await fechar(page, 'cadastroUsuarioModal', 'botao');
+    }
+  });
+
+  test('perfis', async ({ page }) => {
+    const marca = cenario.unico('e2e nav ');
+    cenario.perfilChamado(`${marca}a`, 'INICIO_VISUALIZAR');
+    cenario.perfilChamado(`${marca}b`, 'PRODUTO_VISUALIZAR');
+    await abrir(page, '/app/perfis.xhtml');
+    await pesquisar(page, marca);
+    await expect(linhas(page)).toHaveCount(2);
+    const registros = [`${marca}a`, `${marca}b`];
+
+    await validacaoFicaDentroDoModal(page, 'cadastroPerfilModal', 'nome');
+    await reabreComOutroRegistro(page, { modal: 'cadastroPerfilModal', campo: 'nome', registros });
+    await reabreComOutroRegistro(page, { modal: 'visualizarPerfilModal', registros });
+
+    const novoNome = `${marca}a-alterado`;
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroPerfilModal');
+    await porId(page, 'cadastroPerfilModalForm:nome').fill(novoNome);
+    await salvar(page, 'cadastroPerfilModal');
+    await expect(linhas(page).first()).toContainText(novoNome);
+  });
+
+  test('produtos', async ({ page }) => {
+    await abrir(page, '/app/produtos.xhtml');
+    await expect(linhas(page).nth(1)).toBeVisible();
+    const registros = [await primeiraCelula(page, 0), await primeiraCelula(page, 1)];
+
+    await validacaoFicaDentroDoModal(page, 'cadastroProdutoModal', 'nome');
+    await reabreComOutroRegistro(page, { modal: 'cadastroProdutoModal', campo: 'nome', registros });
+    await reabreComOutroRegistro(page, { modal: 'visualizarProdutoModal', registros });
+
+    const nome = `Produto ${cenario.unico('nav')}`;
+    await abrirModal(page, 'lista:novo', 'cadastroProdutoModal');
+    await porId(page, 'cadastroProdutoModalForm:nome').fill(nome);
+    await porId(page, 'cadastroProdutoModalForm:preco_input').fill('25');
+    await porId(page, 'cadastroProdutoModalForm:quantidade_input').fill('3');
+    await salvar(page, 'cadastroProdutoModal');
+    await expect(porId(page, 'lista:tabela_data')).toContainText(nome);
+  });
+
+  test('pesquisar volta para a primeira página', async ({ page }) => {
+    const marca = cenario.unico('e2e.pag');
+    const perfil = cenario.perfil('INICIO_VISUALIZAR');
+    for (let numero = 10; numero < 22; numero += 1) {
+      cenario.usuarioChamado(`${marca}x${numero}`, perfil);
+    }
+    await abrir(page, '/app/usuarios.xhtml');
+    await pesquisar(page, marca);
+    await expect(linhas(page)).toHaveCount(10);
+
+    await page.locator('[id="lista:tabela"] .ui-paginator-next').first().click();
+    await esperarAjax(page);
+    await expect(linhas(page)).toHaveCount(2);
+
+    await pesquisar(page, marca);
+    await expect(linhas(page)).toHaveCount(10);
+    await expect(linhas(page).first()).toContainText(`${marca}x10`);
+
+    await clicar(page, 'lista:limpar');
+    await expect(porId(page, 'lista:texto')).toHaveValue('');
+  });
+
+  test('inclui usuário pelo modal', async ({ page }) => {
+    const perfil = cenario.perfil('INICIO_VISUALIZAR');
+    const login = cenario.unico('e2e.modal');
+    await abrir(page, '/app/usuarios.xhtml');
+
+    await abrirModal(page, 'lista:novo', 'cadastroUsuarioModal');
+    await porId(page, 'cadastroUsuarioModalForm:login').fill(login);
+    await porId(page, 'cadastroUsuarioModalForm:nome').fill('Incluído pelo modal');
+    await escolherPerfil(page, perfil);
+    await porId(page, 'cadastroUsuarioModalForm:senha').fill('Modal1234');
+    await porId(page, 'cadastroUsuarioModalForm:confirmacao').fill('Modal1234');
+    await salvar(page, 'cadastroUsuarioModal');
+
+    await expect(growl(page)).toContainText('Usuário incluído');
+    expect(cenario.usuarioNoBanco(login)).not.toBeNull();
+  });
+
+  test('validação e conflito de versão ficam no modal', async ({ page }) => {
+    const alvo = cenario.usuario(cenario.perfil('INICIO_VISUALIZAR'));
+    await abrir(page, '/app/usuarios.xhtml');
+    await pesquisar(page, alvo.login);
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroUsuarioModal');
+    await porId(page, 'cadastroUsuarioModalForm:nome').fill('Novo nome');
+    await porId(page, 'cadastroUsuarioModalForm:senha').fill('fraca');
+    await porId(page, 'cadastroUsuarioModalForm:confirmacao').fill('fraca');
+
+    await clicar(page, 'cadastroUsuarioModalForm:salvar');
+    await expect(porId(page, 'cadastroUsuarioModal')).toBeVisible();
+    await expect(porId(page, 'cadastroUsuarioModal')).toContainText('8 caracteres');
+
+    cenario.renomear(alvo, 'Mudado por outra pessoa');
+    await porId(page, 'cadastroUsuarioModalForm:senha').fill('');
+    await porId(page, 'cadastroUsuarioModalForm:confirmacao').fill('');
+    await clicar(page, 'cadastroUsuarioModalForm:salvar');
+
+    await expect(porId(page, 'cadastroUsuarioModal')).toBeVisible();
+    await expect(porId(page, 'cadastroUsuarioModal')).toContainText('alterado por outra pessoa');
+    expect(cenario.usuarioNoBanco(alvo.login).nome).toBe('Mudado por outra pessoa');
+  });
+
+  test('sem concessão sobre o usuário o servidor recusa mesmo com o botão na tela', async ({ page }) => {
+    const operador = cenario.usuario(cenario.perfil('USUARIO_VISUALIZAR', 'USUARIO_ALTERAR', 'USUARIO_EXCLUIR'));
+    await trocarDeUsuario(page, operador);
+    const salvo = cenario.usuario(cenario.perfil('USUARIO_VISUALIZAR'));
+    await abrir(page, '/app/usuarios.xhtml');
+    await pesquisar(page, salvo.login);
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroUsuarioModal');
+
+    cenario.trocarPerfis(salvo, cenario.perfilAdministrador());
+    await porId(page, 'cadastroUsuarioModalForm:nome').fill('Rebaixado');
+    await Promise.all([page.waitForURL(ACESSO_NEGADO), porId(page, 'cadastroUsuarioModalForm:salvar').click()]);
+
+    expect(cenario.usuarioNoBanco(salvo.login).nome).toBe(salvo.nome);
+    for (const acao of ACOES_RECUSADAS) {
+      const alvo = cenario.usuario(cenario.perfil('USUARIO_VISUALIZAR'));
+      await abrir(page, '/app/usuarios.xhtml');
+      await pesquisar(page, alvo.login);
+      cenario.trocarPerfis(alvo, cenario.perfilAdministrador());
+
+      await acionarRecusado(page, acao);
+
+      const depois = cenario.usuarioNoBanco(alvo.login);
+      expect(depois, acao).not.toBeNull();
+      expect(depois.administrador, acao).toBe(true);
+    }
+  });
+
+  test('sem concessão sobre o perfil o servidor recusa mesmo com o botão na tela', async ({ page }) => {
+    const operador = cenario.usuario(cenario.perfil('PERFIL_VISUALIZAR', 'PERFIL_ALTERAR', 'PERFIL_EXCLUIR',
+      'PRODUTO_VISUALIZAR'));
+    await trocarDeUsuario(page, operador);
+    const salvo = cenario.perfil('PRODUTO_VISUALIZAR');
+    await abrir(page, '/app/perfis.xhtml');
+    await pesquisar(page, salvo.nome);
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroPerfilModal');
+
+    cenario.tornarAdministrador(salvo);
+    await porId(page, 'cadastroPerfilModalForm:nome').fill('e2e rebaixado');
+    await Promise.all([page.waitForURL(ACESSO_NEGADO), porId(page, 'cadastroPerfilModalForm:salvar').click()]);
+
+    expect(cenario.perfilNoBanco(salvo).nome).toBe(salvo.nome);
+    for (const acao of ACOES_RECUSADAS) {
+      const alvo = cenario.perfil('PRODUTO_VISUALIZAR');
+      await abrir(page, '/app/perfis.xhtml');
+      await pesquisar(page, alvo.nome);
+      cenario.tornarAdministrador(alvo);
+
+      await acionarRecusado(page, acao);
+
+      const depois = cenario.perfilNoBanco(alvo);
+      expect(depois, acao).not.toBeNull();
+      expect(depois.administrador, acao).toBe(true);
+    }
+  });
+});

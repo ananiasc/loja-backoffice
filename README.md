@@ -122,7 +122,7 @@ O nome de cada arquivo diz de qual componente ele é e é único no projeto; a p
 
 Pacotes são camadas, com nome em inglês; classes, métodos e campos em português, como no `loja-backend`:
 `config`, `controller` (beans JSF), `dto`, `exception`, `model`, `repository`, `service`, `security` (e
-`security/login`) e `util`. Nos testes, os de tela ficam em `e2e` (com o `TesteDeIntegracao`, o `BancoDeTeste` e o `Cenario`, que só eles usam) e as entidades em memória dos testes de service em `support`.
+`security/login`) e `util`. Nos testes Java, as entidades em memória dos testes de service ficam em `support`. Os testes de tela não são Java: ficam na pasta `e2e/` na raiz do projeto.
 
 ## Monitoramento
 
@@ -140,23 +140,53 @@ com Mockito: repositories, `SessionRegistry` e demais dependências mockados, se
 `Concessao` e o `Validator` são os reais, porque são a regra de permissão e de validação que o teste confere.
 
 Não há teste de banco, de migração nem de repository, e XHTML não tem teste próprio nem por HTTP simulando a página:
-tela se testa só com Playwright, em `e2e/`.
+tela se testa só com Playwright, na pasta `e2e/` da raiz do projeto.
 
 ### Testes de tela (E2E)
 
-```bash
-./mvnw verify
-```
+Ficam em `e2e/`, na raiz do projeto, ao lado de `src/` e do `pom.xml`: um projeto Node com `@playwright/test`, fora do
+Maven (`./mvnw verify` não roda E2E). A cada rodada o `global-setup` encerra o processo java que estiver na porta de
+`E2E_BASE_URL`, sobe a aplicação com `./mvnw spring-boot:run` nessa porta, apontando para o banco do `.env`, e limpa os
+usuários (`e2e.`) e perfis (`e2e `) de teste; o `global-teardown` limpa de novo e derruba a aplicação.
 
-Roda os testes rápidos e, depois, os testes de tela (`src/test/java/.../e2e/*IT.java`, pelo failsafe). Eles sobem a aplicação numa porta aleatória, com o mesmo PostgreSQL do Testcontainers, e a usam por um Chromium headless (Playwright for Java), conferindo:
+**Pré-requisitos:** Node 20 ou mais novo, `psql` no `PATH`, um PostgreSQL acessível e a porta de `E2E_BASE_URL` livre
+ou ocupada só por uma instância java do backoffice que possa ser encerrada.
 
-- login: sem login toda página vai para o login, mensagem única para senha errada, usuário inexistente, inativo ou sem perfil, formulário de outra sessão não entra, limite de tentativas, cookie `HttpOnly`/`SameSite` trocado no login, logout só pelo botão, novo login encerra a sessão anterior;
-- menu e acesso conforme o perfil, incluir e alterar como permissões separadas, páginas antigas, templates e fragmentos fechados pela URL, cabeçalhos de segurança, página de erro sem detalhes e monitoramento;
-- modais de usuários, perfis e produtos (abrir, validar, incluir, salvar, conflito de versão, fechar por Esc, X e Cancelar/Fechar e reabrir com outro registro), o painel de perfis, a volta à primeira página ao pesquisar e a recusa do servidor sem concessão sobre o usuário ou perfil;
-- usuários logados: filtro, limpar e encerrar a sessão de outro usuário.
+1. Crie `e2e/.env` a partir de `e2e/.env.example`:
 
-Qualquer violação de CSP ou erro no console do navegador faz o teste falhar.
+   | variável | para quê |
+   |---|---|
+   | `E2E_BASE_URL` | endereço onde o e2e sobe a aplicação (ex.: `http://localhost:8090`) |
+   | `E2E_ADMIN_LOGIN` / `E2E_ADMIN_SENHA` | administrador que já existe no banco (ou que a aplicação cria, se o banco estiver vazio); os usuários de teste recebem a mesma senha |
+   | `E2E_DB_HOST`, `E2E_DB_PORT`, `E2E_DB_NOME`, `E2E_DB_USUARIO`, `E2E_DB_SENHA` | banco usado pela aplicação e pelos scripts de `e2e/sql/` |
+   | `E2E_APP_TIMEOUT_SEGUNDOS` | quanto esperar a aplicação subir (padrão 240) |
 
-Só o E2E sobe a aplicação, com um PostgreSQL 16 em container (Testcontainers), e por isso precisa do Docker. Na primeira execução, o Playwright baixa o Chromium para `~/Library/Caches/ms-playwright` (macOS) ou `~/.cache/ms-playwright` (Linux), o que exige acesso à internet.
+   Use um banco local ou descartável: o e2e grava e apaga usuários e perfis de teste.
 
-Para rodar só um teste de navegador: `./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=CadastrosEmModaisIT`.
+2. Instale e rode:
+
+   ```bash
+   cd e2e
+   npm install
+   npm run install:browsers
+   npm test
+   ```
+
+3. Relatório HTML da última rodada: `npm run relatorio` (fica em `e2e/relatorio/html`). Falhas guardam screenshot e
+   trace em `e2e/test-results/`; o log da aplicação fica em `e2e/evidencias/aplicacao.log`.
+
+Os specs ficam em `e2e/tests/`, numerados:
+
+- `01-login.spec.js`: sem login toda página vai para o login, mensagem única para senha errada, usuário inexistente,
+  inativo ou sem perfil, formulário de outra sessão não entra, cookie `HttpOnly`/`SameSite` trocado no login, logout só
+  pelo botão, novo login encerra a sessão anterior, limite de tentativas;
+- `02-permissoes.spec.js`: menu e acesso conforme o perfil, incluir e alterar como permissões separadas, páginas
+  antigas, templates e fragmentos fechados pela URL, cabeçalhos de segurança, página de erro sem detalhes e monitoramento;
+- `03-cadastros-em-modais.spec.js`: modais de usuários, perfis e produtos (abrir, validar, incluir, salvar, conflito de
+  versão, fechar por Esc, X e Cancelar/Fechar e reabrir com outro registro), o painel de perfis, a volta à primeira
+  página ao pesquisar e a recusa do servidor sem concessão sobre o usuário ou perfil;
+- `04-usuarios-logados.spec.js`: filtro, limpar e encerrar a sessão de outro usuário.
+
+Qualquer violação de CSP, erro de JavaScript, erro no console ou resposta 5xx faz o teste falhar (`helpers/fixtures.js`).
+
+Para rodar um spec só: `npx playwright test tests/03-cadastros-em-modais.spec.js`.

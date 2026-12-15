@@ -20,7 +20,7 @@ spring:
     problemdetails:
       enabled: false
   flyway:
-    schemas: backoffice
+    schemas: backoffice,public
     default-schema: backoffice
     create-schemas: true
     locations: classpath:db/migration

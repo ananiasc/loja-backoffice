@@ -6,13 +6,31 @@ Painel administrativo da loja, com login de verdade, perfis, permissões e contr
 - Spring Boot 4.2.0, Spring Security 7.2
 - JoinFaces 6.2.0
 - PrimeFaces 16.0.4 (temas do `primefaces-themes`)
-- PostgreSQL, com Flyway no schema próprio `backoffice`
+- PostgreSQL, com Flyway dono das migrações de todo o banco (schemas `public` e `backoffice`)
 
 ## Banco
 
-O painel usa o mesmo banco e as mesmas credenciais do `loja-backend`, mas tudo dele fica no schema `backoffice`,
-inclusive o histórico do Flyway (`backoffice.flyway_schema_history`). Nada é criado nem alterado no schema `public`.
-Na primeira subida, o Flyway cria o schema e aplica as migrações de `src/main/resources/db/migration`.
+O painel usa o mesmo banco e as mesmas credenciais do `loja-backend`.
+
+**O backoffice é o dono das migrações de todo o banco.** O `loja-backend` não tem Flyway: ele só lê e grava nas
+tabelas criadas aqui, com `ddl-auto: validate`.
+
+- Há um histórico de Flyway só, em `backoffice.flyway_schema_history`, que cobre os schemas `backoffice` e `public`
+  (`spring.flyway.schemas: backoffice,public`, `default-schema: backoffice`).
+- As tabelas da loja (cliente, catálogo e Homepage) ficam em `public` e aparecem qualificadas no SQL (`public.produto`).
+  As do painel (usuário, perfil e permissão) ficam em `backoffice`, o schema padrão.
+- As migrações ficam em `src/main/resources/db/migration`, no formato `V0.x.y__descricao_snake_case.sql`:
+  - `V0.1.0__cria_cliente_e_catalogo.sql`: `public.cliente`, `public.categoria` e `public.produto`;
+  - `V0.2.0__cria_estrutura_da_homepage.sql`: `public.secao`, `public.secao_produto`, `public.estilo` e as colunas novas de produto;
+  - `V0.3.0__cria_usuarios_perfis_e_permissoes.sql`: as tabelas do painel em `backoffice`, o perfil Administrador e as permissões.
+- Versão das migrações até o lançamento da 1.0.0: `0.x.y`. Evolução do banco (tabela, coluna, índice, dado novo de
+  estrutura) sobe o `x` e zera o `y` (depois da `0.3.0` vem a `0.4.0`); correção de bug no banco sobe o `y` (`0.3.1`).
+  O teste `EstruturaDoSchemaPublicTest` falha se algum arquivo não seguir `V0.x.y__descricao_snake_case.sql`.
+- Para mudar a estrutura do banco, crie uma migração nova aqui, com a versão seguinte. Nunca edite uma migração já aplicada.
+  Quando a mudança vier do backend (tabela ou coluna nova em `public`), ela é pedida pelo orquestrador e feita aqui; o
+  backend só ajusta as entidades depois.
+- O teste `repository/EstruturaDoSchemaPublicTest` confere as tabelas e colunas de `public` que o backend mapeia, e
+  que o histórico é um só.
 
 ## Variáveis de ambiente
 

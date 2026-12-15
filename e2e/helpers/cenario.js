@@ -94,11 +94,35 @@ function trocarPerfis(alvo, perfil) {
   banco.consultar(`delete from backoffice.usuario_perfil where id_usuario = (select id from backoffice.usuario where id = ${id(alvo.id)} and ${doTeste('e2e.%', 'login')})`);
   banco.consultar(`insert into backoffice.usuario_perfil (id_usuario, id_perfil)
     select u.id, ${id(perfil.id)} from backoffice.usuario u where u.id = ${id(alvo.id)} and ${doTeste('e2e.%', 'u.login')}`);
-  banco.consultar(`update backoffice.usuario set versao = versao + 1 where id = ${id(alvo.id)}`);
+  banco.consultar(`update backoffice.usuario set versao = versao + 1 where id = ${id(alvo.id)} and ${doTeste('e2e.%', 'login')}`);
 }
 
 function tornarAdministrador(alvo) {
   banco.consultar(`update backoffice.perfil set administrador = true, versao = versao + 1 where id = ${id(alvo.id)} and ${doTeste('e2e %', 'nome')}`);
+}
+
+function categoria() {
+  const nome = unico('e2e categoria ');
+  const slug = nome.replace(/ /g, '-');
+  const criada = banco.consultar(`insert into public.categoria (nome, slug) values (${texto(nome)}, ${texto(slug)}) returning id`);
+  return { id: id(criada), nome };
+}
+
+function produtoChamado(nome, categoriaDoProduto, estoque = 10) {
+  const criado = banco.consultar(`insert into public.produto (nome, descricao, preco, estoque, ativo, categoria_id)
+    select ${texto(nome)}, 'Produto criado pelo e2e', 49.90, ${Number(estoque)}, true, c.id
+    from public.categoria c where c.id = ${id(categoriaDoProduto.id)} and ${texto(nome)} like ${PADROES_DE_TESTE['e2e %']}
+    returning id`);
+  return { id: id(criado), nome };
+}
+
+function produtoNoBanco(nome) {
+  const [encontrado] = banco.consultarJson(`select p.nome, p.estoque, p.ativo, p.preco, c.nome as categoria,
+      p.usuario_inclusao is not null as "incluidoNoBackoffice",
+      p.usuario_alteracao is not null as "alteradoNoBackoffice"
+    from public.produto p join public.categoria c on c.id = p.categoria_id
+    where p.nome = ${texto(nome)}`);
+  return encontrado || null;
 }
 
 function usuarioNoBanco(login) {
@@ -130,6 +154,9 @@ module.exports = {
   trocarPerfis,
   tornarAdministrador,
   usuarioNoBanco,
+  categoria,
+  produtoChamado,
+  produtoNoBanco,
   perfilNoBanco,
   SENHA: ambiente.admin.senha,
 };

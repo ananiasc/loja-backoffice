@@ -15,13 +15,17 @@ public class ProdutoListaDTO implements Serializable {
 
     private final Long id;
     private final String nome;
+    private final String categoria;
     private final BigDecimal preco;
-    private final Integer quantidade;
+    private final Integer estoque;
+    private final boolean ativo;
 
     public ProdutoListaDTO(Produto produto) {
         this.id = produto.getId();
         this.nome = produto.getNome();
+        this.categoria = produto.getCategoria().getNome();
         this.preco = produto.getPreco();
-        this.quantidade = produto.getQuantidade();
+        this.estoque = produto.getEstoque();
+        this.ativo = produto.isAtivo();
     }
 }

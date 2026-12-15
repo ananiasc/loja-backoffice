@@ -1,4 +1,4 @@
--- Apaga os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é tocado.
+-- Apaga os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
 BEGIN;
 
 CREATE TEMP TABLE e2e_usuario ON COMMIT DROP AS
@@ -6,6 +6,9 @@ SELECT id FROM backoffice.usuario WHERE login LIKE 'e2e.%';
 
 CREATE TEMP TABLE e2e_perfil ON COMMIT DROP AS
 SELECT id FROM backoffice.perfil WHERE nome LIKE 'e2e %';
+
+CREATE TEMP TABLE e2e_produto ON COMMIT DROP AS
+SELECT id FROM public.produto WHERE nome LIKE 'e2e %';
 
 DO $$
 BEGIN
@@ -15,8 +18,29 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Há perfil fora do prefixo "e2e " incluído por usuário de teste; limpe-o à mão antes.';
     END IF;
+    IF EXISTS (
+        SELECT 1 FROM public.produto p
+        WHERE p.usuario_inclusao IN (SELECT id FROM e2e_usuario) AND p.id NOT IN (SELECT id FROM e2e_produto)
+    ) THEN
+        RAISE EXCEPTION 'Há produto fora do prefixo "e2e " incluído por usuário de teste; limpe-o à mão antes.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM public.secao_produto sp WHERE sp.produto_id IN (SELECT id FROM e2e_produto)
+    ) THEN
+        RAISE EXCEPTION 'Há produto e2e em seção da página inicial; limpe-o à mão antes.';
+    END IF;
 END
 $$;
+
+DELETE FROM public.produto WHERE id IN (SELECT id FROM e2e_produto);
+
+DELETE FROM public.categoria c
+WHERE c.nome LIKE 'e2e %'
+  AND c.slug LIKE 'e2e-%'
+  AND NOT EXISTS (SELECT 1 FROM public.produto p WHERE p.categoria_id = c.id);
+
+UPDATE public.produto SET usuario_alteracao = NULL
+WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 DELETE FROM backoffice.usuario_perfil
 WHERE id_usuario IN (SELECT id FROM e2e_usuario)

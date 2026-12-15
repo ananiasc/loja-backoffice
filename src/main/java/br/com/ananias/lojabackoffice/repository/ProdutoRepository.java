@@ -1,0 +1,46 @@
+package br.com.ananias.lojabackoffice.repository;
+
+import br.com.ananias.lojabackoffice.model.Produto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpecificationExecutor<Produto> {
+
+    @Override
+    @EntityGraph(attributePaths = "categoria")
+    Page<Produto> findAll(Specification<Produto> especificacao, Pageable paginacao);
+
+    @Query("""
+            select p
+            from Produto p
+            join fetch p.categoria
+            where p.id = :id
+            """)
+    Optional<Produto> buscarComCategoria(@Param("id") Long id);
+
+    @Query(value = """
+            select exists (select 1 from public.secao_produto sp where sp.produto_id = :id)
+            """, nativeQuery = true)
+    boolean estaEmSecao(@Param("id") Long id);
+
+    @Query("""
+            select coalesce(sum(p.estoque), 0)
+            from Produto p
+            """)
+    long somarEstoque();
+
+    @Query("""
+            select coalesce(sum(p.preco * p.estoque), 0)
+            from Produto p
+            """)
+    BigDecimal somarValorEmEstoque();
+}

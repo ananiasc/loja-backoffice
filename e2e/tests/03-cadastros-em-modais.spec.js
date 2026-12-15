@@ -1,10 +1,10 @@
 const { test, expect } = require('../helpers/fixtures');
 const cenario = require('../helpers/cenario');
 const { entrar, sair } = require('../helpers/login');
-const { abrir, porId, clicar, growl, esperarAjax } = require('../helpers/primefaces');
+const { abrir, porId, clicar, growl, esperarAjax, confirmar } = require('../helpers/primefaces');
 const { ACESSO_NEGADO } = require('../helpers/seguranca');
 const {
-  FORMAS_DE_FECHAR, linhas, primeiraCelula, pesquisar, abrirModal, fechar, salvar,
+  FORMAS_DE_FECHAR, linhas, pesquisar, abrirModal, fechar, salvar,
 } = require('../helpers/dialogos');
 
 const LINHAS_DA_REABERTURA = [0, 1, 0, 1];
@@ -44,6 +44,14 @@ async function escolherPerfil(page, perfil) {
   await expect(painel).toBeVisible();
   await painel.locator('li', { hasText: perfil.nome }).locator('.ui-chkbox-box').click();
   await painel.locator('.ui-selectcheckboxmenu-close').click();
+  await expect(painel).toBeHidden();
+}
+
+async function escolherNoSelect(page, id, rotulo) {
+  await porId(page, id).click();
+  const painel = porId(page, `${id}_panel`);
+  await expect(painel).toBeVisible();
+  await painel.locator(`li[data-label="${rotulo}"]`).click();
   await expect(painel).toBeHidden();
 }
 
@@ -129,21 +137,57 @@ test.describe.serial('Cadastros em modais', () => {
   });
 
   test('produtos', async ({ page }) => {
+    const marca = cenario.unico('e2e prod ');
+    const categoria = cenario.categoria();
+    cenario.produtoChamado(`${marca}a`, categoria);
+    cenario.produtoChamado(`${marca}b`, categoria, 2);
     await abrir(page, '/app/produtos.xhtml');
-    await expect(linhas(page).nth(1)).toBeVisible();
-    const registros = [await primeiraCelula(page, 0), await primeiraCelula(page, 1)];
+    await porId(page, 'lista:nome').fill(marca);
+    await clicar(page, 'lista:pesquisar');
+    await expect(linhas(page)).toHaveCount(2);
+    await expect(linhas(page).first()).toContainText(categoria.nome);
+    const registros = [`${marca}a`, `${marca}b`];
 
     await validacaoFicaDentroDoModal(page, 'cadastroProdutoModal', 'nome');
     await reabreComOutroRegistro(page, { modal: 'cadastroProdutoModal', campo: 'nome', registros });
     await reabreComOutroRegistro(page, { modal: 'visualizarProdutoModal', registros });
 
-    const nome = `Produto ${cenario.unico('nav')}`;
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroProdutoModal');
+    await porId(page, 'cadastroProdutoModalForm:estoque_input').fill('7');
+    await salvar(page, 'cadastroProdutoModal');
+    expect(cenario.produtoNoBanco(`${marca}a`).estoque).toBe(7);
+    expect(cenario.produtoNoBanco(`${marca}a`).alteradoNoBackoffice).toBe(true);
+
+    const nome = `${marca}novo`;
     await abrirModal(page, 'lista:novo', 'cadastroProdutoModal');
     await porId(page, 'cadastroProdutoModalForm:nome').fill(nome);
+    await porId(page, 'cadastroProdutoModalForm:descricao').fill('Incluído pela tela');
+    await escolherNoSelect(page, 'cadastroProdutoModalForm:categoria', categoria.nome);
     await porId(page, 'cadastroProdutoModalForm:preco_input').fill('25');
-    await porId(page, 'cadastroProdutoModalForm:quantidade_input').fill('3');
+    await porId(page, 'cadastroProdutoModalForm:precoOriginal_input').fill('20');
+    await porId(page, 'cadastroProdutoModalForm:estoque_input').fill('3');
+    await clicar(page, 'cadastroProdutoModalForm:salvar');
+    await expect(porId(page, 'cadastroProdutoModal')).toContainText('preço original deve ser maior');
+    expect(cenario.produtoNoBanco(nome)).toBeNull();
+
+    await porId(page, 'cadastroProdutoModalForm:precoOriginal_input').fill('30');
     await salvar(page, 'cadastroProdutoModal');
+    await expect(growl(page)).toContainText('Produto incluído');
+    await clicar(page, 'lista:pesquisar');
     await expect(porId(page, 'lista:tabela_data')).toContainText(nome);
+    const incluido = cenario.produtoNoBanco(nome);
+    expect(incluido.categoria).toBe(categoria.nome);
+    expect(incluido.estoque).toBe(3);
+    expect(incluido.incluidoNoBackoffice).toBe(true);
+
+    await porId(page, 'lista:nome').fill(`${marca}b`);
+    await clicar(page, 'lista:pesquisar');
+    await expect(linhas(page)).toHaveCount(1);
+    await porId(page, 'lista:tabela:0:excluir').click();
+    await confirmar(page);
+    await esperarAjax(page);
+    await expect(growl(page)).toContainText('Produto excluído');
+    expect(cenario.produtoNoBanco(`${marca}b`)).toBeNull();
   });
 
   test('pesquisar volta para a primeira página', async ({ page }) => {

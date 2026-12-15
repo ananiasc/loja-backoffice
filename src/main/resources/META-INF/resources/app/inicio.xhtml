@@ -31,8 +31,8 @@
         <p:dataTable id="estoqueBaixo" value="#{inicioBean.estoqueBaixo}" var="produto" rowKey="#{produto.id}"
                      lazy="true" paginator="true" rows="5" emptyMessage="Nenhum produto com estoque baixo">
           <p:column headerText="Nome">#{produto.nome}</p:column>
-          <p:column headerText="Quantidade">
-            <p:tag value="#{produto.quantidade}" severity="warning"/>
+          <p:column headerText="Estoque">
+            <p:tag value="#{produto.estoque}" severity="warning"/>
           </p:column>
         </p:dataTable>
       </h:form>

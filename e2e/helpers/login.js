@@ -7,8 +7,16 @@ const NO_LOGIN = /\/login\.xhtml/;
 
 async function preencher(page, credenciais) {
   await page.goto('/login.xhtml');
-  await page.locator('#usuario').fill(credenciais.login);
-  await page.locator('#senha').fill(credenciais.senha);
+  await page.waitForLoadState('networkidle');
+  const usuario = page.locator('#usuario');
+  const senha = page.locator('#senha');
+  await expect(async () => {
+    await usuario.fill(credenciais.login);
+    await senha.fill(credenciais.senha);
+    const preenchido = (await usuario.inputValue()) === credenciais.login
+      && (await senha.inputValue()) === credenciais.senha;
+    expect(preenchido, 'usuário e senha preenchidos cada um no seu campo').toBe(true);
+  }).toPass({ timeout: 10000 });
 }
 
 async function entrar(page, credenciais = ambiente.admin) {

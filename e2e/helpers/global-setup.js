@@ -15,5 +15,5 @@ module.exports = async () => {
   console.log(`Aplicação no ar em ${ambiente.baseUrl}.`);
 
   const saida = banco.executarArquivo(path.join(ambiente.raiz, 'sql', 'limpar-cenario-e2e.sql'));
-  console.log(`Limpeza dos usuários e perfis e2e: ${saida.trim() || 'ok'}`);
+  console.log(`Limpeza dos usuários, perfis, produtos e categorias e2e: ${saida.trim() || 'ok'}`);
 };

@@ -1,8 +1,10 @@
 package br.com.ananias.lojabackoffice.support;
 
+import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Permissao;
+import br.com.ananias.lojabackoffice.model.Produto;
 import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.security.Autoridades;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
@@ -11,6 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -57,6 +60,24 @@ public final class EntidadesEmMemoria {
         usuario.trocarSenha(HASH_DA_SENHA);
         usuario.trocarPerfis(Set.of(perfis));
         return comIdEVersao(usuario);
+    }
+
+    public static Categoria categoria(String nome) {
+        Categoria categoria = BeanUtils.instantiateClass(Categoria.class);
+        ReflectionTestUtils.setField(categoria, "id", IDS.incrementAndGet());
+        ReflectionTestUtils.setField(categoria, "nome", nome);
+        ReflectionTestUtils.setField(categoria, "slug", nome.toLowerCase());
+        return categoria;
+    }
+
+    public static Produto produto(Categoria categoria) {
+        Produto produto = new Produto();
+        produto.setNome("Produto " + IDS.incrementAndGet());
+        produto.setDescricao("Descrição do produto");
+        produto.setCategoria(categoria);
+        produto.setPreco(new BigDecimal("100.00"));
+        produto.setEstoque(10);
+        return comIdEVersao(produto);
     }
 
     public static <T> T comIdEVersao(T entidade) {

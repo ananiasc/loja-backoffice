@@ -9,24 +9,55 @@
     <p:card>
       <h:form id="lista">
         <div class="app-filtros">
+          <div class="campo">
+            <p:outputLabel for="nome" value="Nome"/>
+            <p:inputText id="nome" value="#{produtosBean.filtro.nome}" maxlength="120"/>
+          </div>
+          <div class="campo">
+            <p:outputLabel for="categoria" value="Categoria"/>
+            <p:selectOneMenu id="categoria" value="#{produtosBean.filtro.categoriaId}">
+              <f:selectItem itemLabel="Todas" noSelectionOption="true"/>
+              <f:selectItems value="#{produtosBean.categorias}" var="categoria" itemValue="#{categoria.id}"
+                             itemLabel="#{categoria.nome}"/>
+            </p:selectOneMenu>
+          </div>
+          <div class="campo">
+            <p:outputLabel for="situacao" value="Situação"/>
+            <p:selectOneMenu id="situacao" value="#{produtosBean.filtro.situacao}">
+              <f:selectItem itemValue="ATIVOS" itemLabel="Ativos"/>
+              <f:selectItem itemValue="INATIVOS" itemLabel="Inativos"/>
+              <f:selectItem itemValue="TODOS" itemLabel="Todos"/>
+            </p:selectOneMenu>
+          </div>
+          <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                           action="#{produtosBean.limpar}" process="@this" update="@form"
+                           oncomplete="PF('tabelaProdutos').getPaginator().setPage(0)"/>
+          <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search" action="#{produtosBean.pesquisar}"
+                           process="@form" update="@form" oncomplete="PF('tabelaProdutos').getPaginator().setPage(0)"/>
           <p:commandButton id="novo" value="Novo produto" icon="pi pi-plus" action="#{produtosBean.novo}"
                            process="@this" update=":cadastroProdutoModal" resetValues="true"
                            oncomplete="if (!args.validationFailed) PF('cadastroProdutoModal').show()"
                            rendered="#{produtosBean.podeIncluir}"/>
         </div>
 
-        <p:dataTable id="tabela" value="#{produtosBean.produtos}" var="produto" rowKey="#{produto.id}"
-                     lazy="true" paginator="true" rows="10" emptyMessage="Nenhum produto cadastrado">
+        <p:dataTable id="tabela" widgetVar="tabelaProdutos" value="#{produtosBean.produtos}" var="produto" rowKey="#{produto.id}"
+                     lazy="true" paginator="true" rows="10" emptyMessage="Nenhum produto encontrado">
           <p:column headerText="Nome" sortBy="#{produto.nome}">
             <h:outputText value="#{produto.nome}"/>
+          </p:column>
+          <p:column headerText="Categoria">
+            <h:outputText value="#{produto.categoria}"/>
           </p:column>
           <p:column headerText="Preço" sortBy="#{produto.preco}">
             <h:outputText value="#{produto.preco}">
               <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
             </h:outputText>
           </p:column>
-          <p:column headerText="Quantidade" sortBy="#{produto.quantidade}">
-            <h:outputText value="#{produto.quantidade}"/>
+          <p:column headerText="Estoque" sortBy="#{produto.estoque}">
+            <h:outputText value="#{produto.estoque}"/>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{produto.ativo ? 'Ativo' : 'Inativo'}" severity="#{produto.ativo ? 'success' : 'danger'}"/>
           </p:column>
           <p:column headerText="Ações" style="width: 10rem">
             <div class="app-acoes">

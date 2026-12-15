@@ -7,10 +7,6 @@ function linhas(page) {
   return page.locator('[id="lista:tabela_data"] > tr');
 }
 
-async function primeiraCelula(page, linha) {
-  return (await linhas(page).nth(linha).locator('td').first().innerText()).trim();
-}
-
 async function pesquisar(page, texto) {
   await porId(page, 'lista:texto').fill(texto);
   await clicar(page, 'lista:pesquisar');
@@ -39,4 +35,4 @@ async function salvar(page, modal) {
   await expect(porId(page, modal)).toBeHidden();
 }
 
-module.exports = { FORMAS_DE_FECHAR, linhas, primeiraCelula, pesquisar, abrirModal, fechar, salvar, esperarAjax };
+module.exports = { FORMAS_DE_FECHAR, linhas, pesquisar, abrirModal, fechar, salvar, esperarAjax };

@@ -7,6 +7,6 @@ module.exports = async () => {
   banco.executarArquivo(path.join(ambiente.raiz, 'sql', 'limpar-cenario-e2e.sql'));
   const encerrados = await aplicacao.encerrar();
   console.log(
-    `Usuários e perfis e2e apagados; aplicação encerrada (pids ${encerrados.join(', ') || 'nenhum'}); porta ${aplicacao.porta()} livre.`,
+    `Usuários, perfis, produtos e categorias e2e apagados; aplicação encerrada (pids ${encerrados.join(', ') || 'nenhum'}); porta ${aplicacao.porta()} livre.`,
   );
 };

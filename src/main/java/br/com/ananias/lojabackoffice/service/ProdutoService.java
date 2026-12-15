@@ -2,17 +2,24 @@ package br.com.ananias.lojabackoffice.service;
 
 import br.com.ananias.lojabackoffice.dto.BaseLazyFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.EstoqueBaixoFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.OpcaoCategoria;
 import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
+import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
+import br.com.ananias.lojabackoffice.dto.ProdutoResumo;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
+import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Produto;
+import br.com.ananias.lojabackoffice.repository.CategoriaRepository;
+import br.com.ananias.lojabackoffice.repository.ProdutoRepository;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.specifications.OrdenacaoUtil;
-import jakarta.annotation.PostConstruct;
+import br.com.ananias.lojabackoffice.specifications.ProdutoSpecification;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -22,9 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -33,138 +38,149 @@ public class ProdutoService {
 
     public static final int LIMITE_ESTOQUE_BAIXO = 5;
 
-    private static final Comparator<Produto> POR_ID = Comparator.comparing(Produto::getId);
-    private static final Map<String, Comparator<Produto>> ORDENACOES = Map.of(
-            "nome", Comparator.comparing(Produto::getNome, String.CASE_INSENSITIVE_ORDER),
-            "preco", Comparator.comparing(Produto::getPreco),
-            "quantidade", Comparator.comparing(Produto::getQuantidade));
+    private static final String NAO_ENCONTRADO = "Produto não encontrado.";
+    private static final String CONFLITO = "Este produto foi alterado por outra pessoa. Abra-o de novo para continuar.";
 
-    private final Map<Long, Produto> produtos = new ConcurrentHashMap<>();
-    private final AtomicLong sequencia = new AtomicLong();
+    private final ProdutoRepository produtos;
+    private final CategoriaRepository categorias;
     private final Acesso acesso;
+    private final Validator validator;
 
-    @PostConstruct
-    void cadastrarExemplos() {
-        Produto teclado = exemplo("Teclado mecânico", "349.90");
-        teclado.setQuantidade(12);
-        gravar(teclado);
-        Produto mouse = exemplo("Mouse sem fio", "129.00");
-        mouse.setQuantidade(30);
-        gravar(mouse);
-        Produto monitor = exemplo("Monitor 27 polegadas", "1599.00");
-        monitor.setQuantidade(5);
-        gravar(monitor);
-    }
-
+    @Transactional(readOnly = true)
     public Page<ProdutoListaDTO> buscaPaginada(ProdutoFiltroDTO filtro) {
         acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
-        return pagina(copias(), filtro);
+        conferir(filtro);
+        return produtos.findAll(ProdutoSpecification.build(filtro), paginacao(filtro)).map(ProdutoListaDTO::new);
     }
 
-    public List<Produto> listarParaOInicio() {
-        acesso.exigir(CodigoPermissao.INICIO_VISUALIZAR);
-        return copias();
-    }
-
+    @Transactional(readOnly = true)
     public Page<ProdutoListaDTO> buscaPaginadaDoEstoqueBaixo(EstoqueBaixoFiltroDTO filtro) {
         acesso.exigir(CodigoPermissao.INICIO_VISUALIZAR);
-        return pagina(estoqueBaixo(), filtro);
+        return produtos.findAll(ProdutoSpecification.estoqueAte(LIMITE_ESTOQUE_BAIXO), paginacao(filtro))
+                .map(ProdutoListaDTO::new);
     }
 
-    public Produto detalhar(Long id) {
+    @Transactional(readOnly = true)
+    public long totalDeProdutos() {
+        acesso.exigir(CodigoPermissao.INICIO_VISUALIZAR);
+        return produtos.count();
+    }
+
+    @Transactional(readOnly = true)
+    public long itensEmEstoque() {
+        acesso.exigir(CodigoPermissao.INICIO_VISUALIZAR);
+        return produtos.somarEstoque();
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal valorEmEstoque() {
+        acesso.exigir(CodigoPermissao.INICIO_VISUALIZAR);
+        return produtos.somarValorEmEstoque();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpcaoCategoria> categorias() {
         acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
-        return encontrar(id).copiar();
+        return categorias.listarParaSelect();
     }
 
-    public Produto paraIncluir() {
+    @Transactional(readOnly = true)
+    public ProdutoResumo detalhar(Long id) {
+        acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
+        return new ProdutoResumo(encontrar(id));
+    }
+
+    public ProdutoForm paraIncluir() {
         acesso.exigir(CodigoPermissao.PRODUTO_INCLUIR);
-        return new Produto();
+        return new ProdutoForm();
     }
 
-    public Produto paraAlterar(Long id) {
+    @Transactional(readOnly = true)
+    public ProdutoForm paraAlterar(Long id) {
         acesso.exigir(CodigoPermissao.PRODUTO_ALTERAR);
-        return encontrar(id).copiar();
+        Produto produto = encontrar(id);
+        ProdutoForm form = new ProdutoForm();
+        form.setId(produto.getId());
+        form.setVersao(produto.getVersao());
+        form.setNome(produto.getNome());
+        form.setDescricao(produto.getDescricao());
+        form.setCategoriaId(produto.getCategoria().getId());
+        form.setPreco(produto.getPreco());
+        form.setPrecoOriginal(produto.getPrecoOriginal());
+        form.setEstoque(produto.getEstoque());
+        form.setAtivo(produto.isAtivo());
+        return form;
     }
 
-    public Produto incluir(Produto produto) {
+    public Long incluir(ProdutoForm form) {
         acesso.exigir(CodigoPermissao.PRODUTO_INCLUIR);
-        Produto novo = produto.copiar();
-        novo.setId(null);
-        return gravar(novo).copiar();
+        conferir(form);
+        Produto produto = new Produto();
+        preencher(produto, form);
+        return produtos.saveAndFlush(produto).getId();
     }
 
-    public Produto alterar(Produto produto) {
+    public void alterar(ProdutoForm form) {
         acesso.exigir(CodigoPermissao.PRODUTO_ALTERAR);
-        encontrar(produto.getId());
-        return gravar(produto.copiar()).copiar();
+        Produto produto = encontrar(form.getId());
+        if (!Objects.equals(produto.getVersao(), form.getVersao())) {
+            throw new NegocioException(CONFLITO);
+        }
+        conferir(form);
+        preencher(produto, form);
+        produtos.flush();
     }
 
     public void excluir(Long id) {
         acesso.exigir(CodigoPermissao.PRODUTO_EXCLUIR);
-        encontrar(id);
-        produtos.remove(id);
+        Produto produto = encontrar(id);
+        if (produtos.estaEmSecao(produto.getId())) {
+            throw new NegocioException("Este produto está em uma seção da página inicial. Inative-o em vez de excluir.");
+        }
+        produtos.delete(produto);
+        produtos.flush();
     }
 
-    private List<Produto> copias() {
-        return produtos.values().stream()
-                .sorted(Comparator.comparing(Produto::getId))
-                .map(Produto::copiar)
-                .toList();
+    private void preencher(Produto produto, ProdutoForm form) {
+        exigirPrecoOriginalMaior(form);
+        Categoria categoria = categorias.findById(form.getCategoriaId())
+                .orElseThrow(() -> new NegocioException("Categoria não encontrada."));
+        produto.setNome(form.getNome().strip());
+        produto.setDescricao(form.getDescricao().strip());
+        produto.setCategoria(categoria);
+        produto.setPreco(form.getPreco());
+        produto.setPrecoOriginal(form.getPrecoOriginal());
+        produto.setEstoque(form.getEstoque());
+        produto.setAtivo(form.isAtivo());
     }
 
-    private List<Produto> estoqueBaixo() {
-        return copias().stream()
-                .filter(produto -> produto.getQuantidade() <= LIMITE_ESTOQUE_BAIXO)
-                .toList();
+    private static void exigirPrecoOriginalMaior(ProdutoForm form) {
+        if (form.getPrecoOriginal() == null) {
+            return;
+        }
+        if (form.getPrecoOriginal().compareTo(form.getPreco()) <= 0) {
+            throw new NegocioException("O preço original deve ser maior que o preço.");
+        }
     }
 
     private Produto encontrar(Long id) {
         if (id == null) {
-            throw new NegocioException("Produto não encontrado.");
+            throw new NegocioException(NAO_ENCONTRADO);
         }
-        Produto produto = produtos.get(id);
-        if (produto == null) {
-            throw new NegocioException("Produto não encontrado.");
-        }
-        return produto;
+        return produtos.buscarComCategoria(id).orElseThrow(() -> new NegocioException(NAO_ENCONTRADO));
     }
 
-    private Produto gravar(Produto produto) {
-        if (produto.getId() == null) {
-            produto.setId(sequencia.incrementAndGet());
-        }
-        produtos.put(produto.getId(), produto);
-        return produto;
+    private static Pageable paginacao(BaseLazyFiltroDTO filtro) {
+        Sort ordenacao = OrdenacaoUtil.criar(filtro.getSortBy(), Sort.by("nome"));
+        return PageRequest.of(filtro.getQtdRegistros(), filtro.getPageSize(), ordenacao);
     }
 
-    private static Produto exemplo(String nome, String preco) {
-        Produto produto = new Produto();
-        produto.setNome(nome);
-        produto.setPreco(new BigDecimal(preco));
-        return produto;
-    }
-
-    private static Page<ProdutoListaDTO> pagina(List<Produto> lista, BaseLazyFiltroDTO filtro) {
-        Sort ordenacao = OrdenacaoUtil.criar(filtro.getSortBy(), Sort.by("id"));
-        Pageable page = PageRequest.of(filtro.getQtdRegistros(), filtro.getPageSize(), ordenacao);
-        List<ProdutoListaDTO> conteudo = lista.stream()
-                .sorted(comparador(ordenacao))
-                .skip(page.getOffset())
-                .limit(page.getPageSize())
-                .map(ProdutoListaDTO::new)
-                .toList();
-        return new PageImpl<>(conteudo, page, lista.size());
-    }
-
-    private static Comparator<Produto> comparador(Sort ordenacao) {
-        Sort.Order ordem = ordenacao.stream().findFirst().orElse(null);
-        if (ordem == null || !ORDENACOES.containsKey(ordem.getProperty())) {
-            return POR_ID;
-        }
-        Comparator<Produto> doCampo = ORDENACOES.get(ordem.getProperty());
-        if (ordem.isDescending()) {
-            doCampo = doCampo.reversed();
-        }
-        return doCampo.thenComparing(POR_ID);
+    private void conferir(Object objeto) {
+        validator.validate(objeto).stream()
+                .min(Comparator.comparing(violacao -> violacao.getPropertyPath().toString()))
+                .map(ConstraintViolation::getMessage)
+                .ifPresent(mensagem -> {
+                    throw new NegocioException(mensagem);
+                });
     }
 }

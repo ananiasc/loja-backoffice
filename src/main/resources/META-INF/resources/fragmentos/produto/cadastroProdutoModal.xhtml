@@ -9,11 +9,27 @@
     <ui:param name="bean" value="#{produtosBean}"/>
     <ui:param name="acao" value="salvar"/>
     <ui:param name="atualizar" value=":lista:tabela"/>
+    <ui:param name="largura" value="44rem"/>
     <h:panelGroup layout="block" rendered="#{not empty produtosBean.form}">
       <div class="campo">
         <p:outputLabel for="nome" value="Nome"/>
-        <p:inputText id="nome" value="#{produtosBean.form.nome}" maxlength="80"/>
+        <p:inputText id="nome" value="#{produtosBean.form.nome}" maxlength="120"/>
         <p:message for="nome"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="descricao" value="Descrição"/>
+        <p:inputTextarea id="descricao" value="#{produtosBean.form.descricao}" maxlength="2000" rows="4"
+                         autoResize="false"/>
+        <p:message for="descricao"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="categoria" value="Categoria"/>
+        <p:selectOneMenu id="categoria" value="#{produtosBean.form.categoriaId}">
+          <f:selectItem itemLabel="Selecione" noSelectionOption="true"/>
+          <f:selectItems value="#{produtosBean.categorias}" var="categoria" itemValue="#{categoria.id}"
+                         itemLabel="#{categoria.nome}"/>
+        </p:selectOneMenu>
+        <p:message for="categoria"/>
       </div>
       <div class="campo">
         <p:outputLabel for="preco" value="Preço"/>
@@ -22,10 +38,18 @@
         <p:message for="preco"/>
       </div>
       <div class="campo">
-        <p:outputLabel for="quantidade" value="Quantidade"/>
-        <p:inputNumber id="quantidade" value="#{produtosBean.form.quantidade}" decimalPlaces="0"
-                       thousandSeparator="."/>
-        <p:message for="quantidade"/>
+        <p:outputLabel for="precoOriginal" value="Preço original"/>
+        <p:inputNumber id="precoOriginal" value="#{produtosBean.form.precoOriginal}" symbol="R$ "
+                       decimalSeparator="," thousandSeparator="."/>
+        <p:message for="precoOriginal"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="estoque" value="Estoque"/>
+        <p:inputNumber id="estoque" value="#{produtosBean.form.estoque}" decimalPlaces="0" thousandSeparator="."/>
+        <p:message for="estoque"/>
+      </div>
+      <div class="campo">
+        <p:selectBooleanCheckbox id="ativo" value="#{produtosBean.form.ativo}" itemLabel="Ativo"/>
       </div>
     </h:panelGroup>
   </ui:decorate>

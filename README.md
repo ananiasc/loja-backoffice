@@ -18,13 +18,15 @@ tabelas criadas aqui, com `ddl-auto: validate`.
 - Há um histórico de Flyway só, em `backoffice.flyway_schema_history`, que cobre os schemas `backoffice` e `public`
   (`spring.flyway.schemas: backoffice,public`, `default-schema: backoffice`).
 - As tabelas da loja (cliente, catálogo e Homepage) ficam em `public` e aparecem qualificadas no SQL (`public.produto`).
+  O backoffice lê e grava `public.produto` (cadastro de produtos) e só lê `public.categoria`; o backend só lê.
   As do painel (usuário, perfil e permissão) ficam em `backoffice`, o schema padrão.
 - As migrações ficam em `src/main/resources/db/migration`, no formato `V0.x.y__descricao_snake_case.sql`:
   - `V0.1.0__cria_cliente_e_catalogo.sql`: `public.cliente`, `public.categoria` e `public.produto`;
   - `V0.2.0__cria_estrutura_da_homepage.sql`: `public.secao`, `public.secao_produto`, `public.estilo` e as colunas novas de produto;
   - `V0.3.0__cria_usuarios_perfis_e_permissoes.sql`: as tabelas do painel em `backoffice`, o perfil Administrador e as permissões.
+  - `V0.4.0__adiciona_versao_e_auditoria_ao_produto.sql`: `versao` e auditoria (`data_inclusao`, `usuario_inclusao`, `data_alteracao`, `usuario_alteracao`) em `public.produto`.
 - Versão das migrações até o lançamento da 1.0.0: `0.x.y`. Evolução do banco (tabela, coluna, índice, dado novo de
-  estrutura) sobe o `x` e zera o `y` (depois da `0.3.0` vem a `0.4.0`); correção de bug no banco sobe o `y` (`0.3.1`).
+  estrutura) sobe o `x` e zera o `y` (depois da `0.4.0` vem a `0.5.0`); correção de bug no banco sobe o `y` (`0.4.1`).
 - Para mudar a estrutura do banco, crie uma migração nova aqui, com a versão seguinte. Nunca edite uma migração já aplicada.
   Quando a mudança vier do backend (tabela ou coluna nova em `public`), ela é pedida pelo orquestrador e feita aqui; o
   backend só ajusta as entidades depois.
@@ -147,7 +149,7 @@ tela se testa só com Playwright, na pasta `e2e/` da raiz do projeto.
 Ficam em `e2e/`, na raiz do projeto, ao lado de `src/` e do `pom.xml`: um projeto Node com `@playwright/test`, fora do
 Maven (`./mvnw verify` não roda E2E). A cada rodada o `global-setup` encerra o processo java que estiver na porta de
 `E2E_BASE_URL`, sobe a aplicação com `./mvnw spring-boot:run` nessa porta, apontando para o banco do `.env`, e limpa os
-usuários (`e2e.`) e perfis (`e2e `) de teste; o `global-teardown` limpa de novo e derruba a aplicação.
+usuários (`e2e.`), perfis, produtos e categorias (`e2e `) de teste; o `global-teardown` limpa de novo e derruba a aplicação.
 
 **Pré-requisitos:** Node 20 ou mais novo, `psql` no `PATH`, um PostgreSQL acessível e a porta de `E2E_BASE_URL` livre
 ou ocupada só por uma instância java do backoffice que possa ser encerrada.
@@ -161,7 +163,8 @@ ou ocupada só por uma instância java do backoffice que possa ser encerrada.
    | `E2E_DB_HOST`, `E2E_DB_PORT`, `E2E_DB_NOME`, `E2E_DB_USUARIO`, `E2E_DB_SENHA` | banco usado pela aplicação e pelos scripts de `e2e/sql/` |
    | `E2E_APP_TIMEOUT_SEGUNDOS` | quanto esperar a aplicação subir (padrão 240) |
 
-   Use um banco local ou descartável: o e2e grava e apaga usuários e perfis de teste.
+   O `.env.example` aponta para o banco local (`loja`, 5432). O e2e grava e apaga só usuários, perfis, produtos e
+   categorias com prefixo `e2e`; produto `e2e` em seção da página inicial faz a limpeza parar com erro, sem apagar nada.
 
 2. Instale e rode:
 

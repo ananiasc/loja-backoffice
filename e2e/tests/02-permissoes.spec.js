@@ -1,7 +1,7 @@
 const { test, expect } = require('../helpers/fixtures');
 const cenario = require('../helpers/cenario');
 const { entrar } = require('../helpers/login');
-const { abrir, porId, linkDoMenu } = require('../helpers/primefaces');
+const { abrir, porId, clicar, linkDoMenu } = require('../helpers/primefaces');
 const { abrirEsperandoErro, esperarAcessoNegado, ACESSO_NEGADO } = require('../helpers/seguranca');
 const { linhas, pesquisar, abrirModal, fechar } = require('../helpers/dialogos');
 
@@ -20,6 +20,7 @@ async function entrarComo(page, ...codigos) {
 
 test.describe.serial('Permissões', () => {
   test('quem só vê produtos não tem botões de escrita nem menu de acesso', async ({ page }) => {
+    cenario.produtoChamado(cenario.unico('e2e leitura '), cenario.categoria());
     await entrarComo(page, 'INICIO_VISUALIZAR', 'PRODUTO_VISUALIZAR');
 
     await expect(linkDoMenu(page, '/app/inicio.xhtml')).toHaveCount(1);
@@ -74,10 +75,13 @@ test.describe.serial('Permissões', () => {
   });
 
   test('usuário só vê e abre o que o perfil permite', async ({ page }) => {
+    const produto = cenario.produtoChamado(cenario.unico('e2e visivel '), cenario.categoria());
     await entrarComo(page, 'PRODUTO_VISUALIZAR');
 
     await expect(page).toHaveURL(/\/app\/produtos\.xhtml$/);
-    await expect(porId(page, 'lista:tabela_data')).toContainText('Teclado mecânico');
+    await porId(page, 'lista:nome').fill(produto.nome);
+    await clicar(page, 'lista:pesquisar');
+    await expect(porId(page, 'lista:tabela_data')).toContainText(produto.nome);
     await expect(linkDoMenu(page, '/app/alterarSenha.xhtml')).toHaveCount(1);
     for (const caminho of ['/app/inicio.xhtml', '/app/usuarios.xhtml', '/app/perfis.xhtml',
       '/app/administracao/usuariosLogados.xhtml', '/app/aparencia.xhtml']) {

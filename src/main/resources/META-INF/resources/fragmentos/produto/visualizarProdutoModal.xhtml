@@ -6,18 +6,50 @@
   <ui:decorate template="/template/templateModalBackoffice.xhtml">
     <ui:param name="nome" value="visualizarProdutoModal"/>
     <ui:param name="titulo" value="Produto"/>
+    <ui:param name="largura" value="44rem"/>
     <h:panelGroup layout="block" rendered="#{not empty produtosBean.selecionado}">
       <dl class="app-detalhes">
         <dt>Nome</dt>
         <dd><h:outputText id="nome" value="#{produtosBean.selecionado.nome}"/></dd>
+        <dt>Descrição</dt>
+        <dd><h:outputText id="descricao" value="#{produtosBean.selecionado.descricao}"/></dd>
+        <dt>Categoria</dt>
+        <dd><h:outputText id="categoria" value="#{produtosBean.selecionado.categoria}"/></dd>
         <dt>Preço</dt>
         <dd>
           <h:outputText id="preco" value="#{produtosBean.selecionado.preco}">
             <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
           </h:outputText>
         </dd>
-        <dt>Quantidade</dt>
-        <dd><h:outputText id="quantidade" value="#{produtosBean.selecionado.quantidade}"/></dd>
+        <dt>Preço original</dt>
+        <dd>
+          <h:outputText id="precoOriginal" value="#{produtosBean.selecionado.precoOriginal}">
+            <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
+          </h:outputText>
+        </dd>
+        <dt>Estoque</dt>
+        <dd><h:outputText id="estoque" value="#{produtosBean.selecionado.estoque}"/></dd>
+        <dt>Situação</dt>
+        <dd>
+          <p:tag value="#{produtosBean.selecionado.ativo ? 'Ativo' : 'Inativo'}"
+                 severity="#{produtosBean.selecionado.ativo ? 'success' : 'danger'}"/>
+        </dd>
+        <dt>Nota</dt>
+        <dd><h:outputText id="nota" value="#{produtosBean.selecionado.nota}"/></dd>
+        <dt>Imagem</dt>
+        <dd><h:outputText id="imagemUrl" value="#{produtosBean.selecionado.imagemUrl}"/></dd>
+        <dt>Incluído em</dt>
+        <dd>
+          <h:outputText value="#{produtosBean.selecionado.dataInclusao}">
+            <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+          </h:outputText>
+        </dd>
+        <dt>Alterado em</dt>
+        <dd>
+          <h:outputText value="#{produtosBean.selecionado.dataAlteracao}">
+            <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+          </h:outputText>
+        </dd>
       </dl>
     </h:panelGroup>
   </ui:decorate>

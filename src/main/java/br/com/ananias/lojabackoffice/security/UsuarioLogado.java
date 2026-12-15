@@ -1,0 +1,65 @@
+package br.com.ananias.lojabackoffice.security;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.io.Serial;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+
+public final class UsuarioLogado implements UserDetails {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private final Long id;
+    private final String login;
+    private final String nome;
+    private final List<GrantedAuthority> autoridades;
+
+    public UsuarioLogado(Long id, String login, String nome, Collection<? extends GrantedAuthority> autoridades) {
+        this.id = id;
+        this.login = login;
+        this.nome = nome;
+        this.autoridades = List.copyOf(autoridades);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return autoridades;
+    }
+
+    @Override
+    public String getPassword() {
+        return null;
+    }
+
+    @Override
+    public String getUsername() {
+        return login;
+    }
+
+    @Override
+    public boolean equals(Object outro) {
+        return outro instanceof UsuarioLogado usuario && Objects.equals(id, usuario.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    @Override
+    public String toString() {
+        return login;
+    }
+}

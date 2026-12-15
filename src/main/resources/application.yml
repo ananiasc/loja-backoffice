@@ -1,9 +1,66 @@
 spring:
   application:
     name: loja-backoffice
+  datasource:
+    url: ${LOJA_DB_URL}
+    username: ${LOJA_DB_USUARIO}
+    password: ${LOJA_DB_SENHA}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: backoffice
+  web:
+    resources:
+      add-mappings: false
+  mvc:
+    problemdetails:
+      enabled: false
+  flyway:
+    schemas: backoffice
+    default-schema: backoffice
+    create-schemas: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  forward-headers-strategy: none
+  error:
+    include-stacktrace: never
+    include-message: never
+    whitelabel:
+      enabled: false
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: LOJA_BO_SESSAO
+        http-only: true
+        same-site: lax
+        secure: ${LOJA_BO_COOKIE_SEGURO:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+      roles: MONITORAMENTO_VISUALIZAR
+
+loja-bo:
+  administrador:
+    login: ${LOJA_BO_ADMIN_LOGIN:}
+    senha: ${LOJA_BO_ADMIN_SENHA:}
 
 joinfaces:
   faces:
     project-stage: development
   primefaces:
     theme: "#{temaBean.tema}"
+    csp: true

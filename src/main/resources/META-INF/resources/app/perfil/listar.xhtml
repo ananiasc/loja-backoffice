@@ -1,0 +1,62 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="titulo">Perfis</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+      <h:form id="lista">
+        <div class="app-filtros">
+          <div class="campo">
+            <p:outputLabel for="texto" value="Nome"/>
+            <p:inputText id="texto" value="#{listarPerfisBean.texto}" maxlength="60"/>
+          </div>
+          <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" action="#{listarPerfisBean.buscar}"
+                           update="tabela"/>
+          <p:linkButton id="novo" value="Novo perfil" icon="pi pi-plus" outcome="/app/perfil/cadastro"
+                        rendered="#{acesso.tem('PERFIL_INCLUIR')}"/>
+        </div>
+
+        <p:dataTable id="tabela" value="#{listarPerfisBean.perfis}" var="perfil" rowKey="#{perfil.id}"
+                     paginator="true" rows="10" emptyMessage="Nenhum perfil encontrado">
+          <p:column headerText="Nome" sortBy="#{perfil.nome}">
+            <h:outputText value="#{perfil.nome}"/>
+            <p:tag value="Administrador" severity="warning" rendered="#{perfil.administrador}"
+                   style="margin-left: .5rem"/>
+          </p:column>
+          <p:column headerText="Permissões" style="width: 9rem">
+            <h:outputText value="#{perfil.administrador ? 'Todas' : perfil.quantidadeDePermissoes}"/>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{perfil.ativo ? 'Ativo' : 'Inativo'}" severity="#{perfil.ativo ? 'success' : 'danger'}"/>
+          </p:column>
+          <p:column headerText="Ações" style="width: 10rem">
+            <div class="app-acoes">
+              <p:linkButton id="ver" icon="pi pi-eye" title="Ver" outcome="/app/perfil/visualizar"
+                            styleClass="ui-button-secondary">
+                <f:param name="id" value="#{perfil.id}"/>
+              </p:linkButton>
+              <p:linkButton id="editar" icon="pi pi-pencil" title="Alterar" outcome="/app/perfil/cadastro"
+                            rendered="#{acesso.tem('PERFIL_ALTERAR') and perfil.gerivel}">
+                <f:param name="id" value="#{perfil.id}"/>
+              </p:linkButton>
+              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
+                               action="#{listarPerfisBean.excluir(perfil)}" update="tabela" process="@this"
+                               rendered="#{acesso.tem('PERFIL_EXCLUIR') and perfil.gerivel}">
+                <p:confirm header="Excluir perfil" message="Deseja excluir o perfil #{perfil.nome}?"
+                           icon="pi pi-exclamation-triangle"/>
+              </p:commandButton>
+            </div>
+          </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" responsive="true">
+          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+          <p:commandButton value="Excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+        </p:confirmDialog>
+      </h:form>
+    </p:card>
+  </ui:define>
+</ui:composition>

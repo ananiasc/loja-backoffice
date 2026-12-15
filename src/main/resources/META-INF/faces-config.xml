@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<faces-config xmlns="https://jakarta.ee/xml/ns/jakartaee"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-facesconfig_4_1.xsd"
+              version="4.1">
+  <application>
+    <locale-config>
+      <default-locale>pt_BR</default-locale>
+    </locale-config>
+  </application>
+  <factory>
+    <exception-handler-factory>br.com.ananias.lojabackoffice.exception.TratadorDeExcecoesFactory</exception-handler-factory>
+  </factory>
+</faces-config>

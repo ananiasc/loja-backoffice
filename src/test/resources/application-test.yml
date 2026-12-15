@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://substituido-pelo-container/loja
+    username: substituido
+    password: substituido
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+loja-bo:
+  administrador:
+    login: admin
+    senha: Admin12345
+
+logging:
+  level:
+    org.jboss.weld: WARN

@@ -223,3 +223,83 @@ h1 {
     padding: 1rem;
   }
 }
+
+.app-sair {
+  margin: 0;
+}
+
+.login-aviso {
+  margin-bottom: 1rem;
+}
+
+.app-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.app-filtros .campo {
+  margin-bottom: 0;
+  min-width: 12rem;
+}
+
+.app-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+.app-formulario {
+  max-width: 40rem;
+}
+
+.app-formulario .ui-inputfield, .app-formulario .ui-password, .app-formulario .ui-password input,
+.app-formulario .ui-selectcheckboxmenu {
+  width: 100%;
+}
+
+.app-ajuda {
+  color: var(--text-color-secondary, #64748b);
+}
+
+.app-grupo {
+  margin-bottom: 1rem;
+}
+
+.app-grupo legend {
+  font-weight: 600;
+}
+
+.app-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.app-detalhes {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .5rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.app-detalhes dt {
+  font-weight: 600;
+}
+
+.app-detalhes dd {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .app-alterar-senha .ui-button-text {
+    display: none;
+  }
+}
+
+.ui-linkbutton a {
+  text-decoration: none;
+}

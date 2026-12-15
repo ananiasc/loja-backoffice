@@ -1,0 +1,75 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="titulo">Usuários</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+      <h:form id="lista">
+        <div class="app-filtros">
+          <div class="campo">
+            <p:outputLabel for="texto" value="Login ou nome"/>
+            <p:inputText id="texto" value="#{listarUsuariosBean.texto}" maxlength="120"/>
+          </div>
+          <div class="campo">
+            <p:outputLabel for="situacao" value="Situação"/>
+            <p:selectOneMenu id="situacao" value="#{listarUsuariosBean.situacao}">
+              <f:selectItem itemValue="ATIVOS" itemLabel="Ativos"/>
+              <f:selectItem itemValue="INATIVOS" itemLabel="Inativos"/>
+              <f:selectItem itemValue="TODOS" itemLabel="Todos"/>
+            </p:selectOneMenu>
+          </div>
+          <p:commandButton id="buscar" value="Buscar" icon="pi pi-search" action="#{listarUsuariosBean.buscar}"
+                           update="tabela"/>
+          <p:linkButton id="novo" value="Novo usuário" icon="pi pi-plus" outcome="/app/usuario/cadastro"
+                        rendered="#{acesso.tem('USUARIO_INCLUIR')}"/>
+        </div>
+
+        <p:dataTable id="tabela" value="#{listarUsuariosBean.usuarios}" var="usuario" rowKey="#{usuario.id}"
+                     paginator="true" rows="10" emptyMessage="Nenhum usuário encontrado">
+          <p:column headerText="Login" sortBy="#{usuario.login}">
+            <h:outputText value="#{usuario.login}"/>
+          </p:column>
+          <p:column headerText="Nome" sortBy="#{usuario.nome}">
+            <h:outputText value="#{usuario.nome}"/>
+          </p:column>
+          <p:column headerText="Perfis">
+            <div class="app-tags">
+              <ui:repeat value="#{usuario.perfis}" var="perfil">
+                <p:tag value="#{perfil}" severity="secondary"/>
+              </ui:repeat>
+            </div>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{usuario.ativo ? 'Ativo' : 'Inativo'}" severity="#{usuario.ativo ? 'success' : 'danger'}"/>
+          </p:column>
+          <p:column headerText="Ações" style="width: 10rem">
+            <div class="app-acoes">
+              <p:linkButton id="ver" icon="pi pi-eye" title="Ver" outcome="/app/usuario/visualizar"
+                            styleClass="ui-button-secondary">
+                <f:param name="id" value="#{usuario.id}"/>
+              </p:linkButton>
+              <p:linkButton id="editar" icon="pi pi-pencil" title="Alterar" outcome="/app/usuario/cadastro"
+                            rendered="#{acesso.tem('USUARIO_ALTERAR') and usuario.gerivel}">
+                <f:param name="id" value="#{usuario.id}"/>
+              </p:linkButton>
+              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
+                               action="#{listarUsuariosBean.excluir(usuario)}" update="tabela" process="@this"
+                               rendered="#{acesso.tem('USUARIO_EXCLUIR') and usuario.gerivel and usuario.login ne acesso.login}">
+                <p:confirm header="Excluir usuário" message="Deseja excluir #{usuario.login}?"
+                           icon="pi pi-exclamation-triangle"/>
+              </p:commandButton>
+            </div>
+          </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" responsive="true">
+          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+          <p:commandButton value="Excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+        </p:confirmDialog>
+      </h:form>
+    </p:card>
+  </ui:define>
+</ui:composition>

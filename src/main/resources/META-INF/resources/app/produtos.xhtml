@@ -8,11 +8,10 @@
   <ui:define name="conteudo">
     <p:card>
     <h:form id="lista">
-      <p:growl id="mensagens" globalOnly="true"/>
-
       <p:commandButton id="novo" value="Novo produto" icon="pi pi-plus"
                        action="#{produtoBean.novo}" update=":cadastro:campos"
-                       oncomplete="PF('dialogoProduto').show()" process="@this"/>
+                       oncomplete="PF('dialogoProduto').show()" process="@this"
+                       rendered="#{produtoBean.podeIncluir}"/>
 
       <p:dataTable id="tabela" value="#{produtoBean.produtos}" var="produto" rowKey="#{produto.id}"
                    paginator="true" rows="10" emptyMessage="Nenhum produto cadastrado"
@@ -28,13 +27,15 @@
         <p:column headerText="Quantidade" sortBy="#{produto.quantidade}">
           <h:outputText value="#{produto.quantidade}"/>
         </p:column>
-        <p:column headerText="Ações" style="width: 9rem">
+        <p:column headerText="Ações" style="width: 9rem" rendered="#{produtoBean.podeAlterar or produtoBean.podeExcluir}">
           <div class="app-acoes">
             <p:commandButton id="editar" icon="pi pi-pencil" title="Editar"
                              action="#{produtoBean.editar(produto)}" update=":cadastro:campos"
-                             oncomplete="PF('dialogoProduto').show()" process="@this"/>
+                             oncomplete="PF('dialogoProduto').show()" process="@this"
+                             rendered="#{produtoBean.podeAlterar}"/>
             <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir" styleClass="ui-button-danger"
-                             action="#{produtoBean.excluir(produto)}" update="tabela mensagens" process="@this">
+                             action="#{produtoBean.excluir(produto)}" update="tabela" process="@this"
+                             rendered="#{produtoBean.podeExcluir}">
               <p:confirm header="Excluir produto" message="Deseja excluir #{produto.nome}?"
                          icon="pi pi-exclamation-triangle"/>
             </p:commandButton>
@@ -73,7 +74,7 @@
         </h:panelGroup>
 
         <p:commandButton id="salvar" value="Salvar" icon="pi pi-check" action="#{produtoBean.salvar}"
-                         update="campos :lista:tabela :lista:mensagens"
+                         update="campos :lista:tabela"
                          oncomplete="if (!args.validationFailed) PF('dialogoProduto').hide()"/>
       </h:form>
     </p:dialog>

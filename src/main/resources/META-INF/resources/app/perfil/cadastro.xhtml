@@ -1,0 +1,51 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="metadados">
+    <f:metadata>
+      <f:viewParam name="id" value="#{cadastroPerfilBean.id}"/>
+      <f:viewAction action="#{cadastroPerfilBean.carregar}"/>
+    </f:metadata>
+  </ui:define>
+  <ui:define name="titulo">#{empty cadastroPerfilBean.id ? 'Novo perfil' : 'Alterar perfil'}</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+      <h:form id="cadastro" styleClass="app-formulario">
+        <div class="campo">
+          <p:outputLabel for="nome" value="Nome"/>
+          <p:inputText id="nome" value="#{cadastroPerfilBean.form.nome}" maxlength="60"/>
+          <p:message for="nome"/>
+        </div>
+        <div class="campo">
+          <p:outputLabel for="ativo" value="Ativo"/>
+          <p:toggleSwitch id="ativo" value="#{cadastroPerfilBean.form.ativo}"/>
+        </div>
+        <ui:fragment rendered="#{acesso.administrador}">
+          <div class="campo">
+            <p:outputLabel for="administrador" value="Administrador (passa em todas as permissões)"/>
+            <p:toggleSwitch id="administrador" value="#{cadastroPerfilBean.form.administrador}"/>
+          </div>
+        </ui:fragment>
+
+        <h2>Permissões</h2>
+        <ui:repeat value="#{cadastroPerfilBean.grupos}" var="grupo">
+          <p:fieldset legend="#{grupo.nome}" styleClass="app-grupo">
+            <p:selectManyCheckbox id="permissoes" value="#{grupo.selecionados}" layout="responsive" columns="2">
+              <f:selectItems value="#{grupo.itens}" var="item" itemValue="#{item.codigo}" itemLabel="#{item.nome}"/>
+            </p:selectManyCheckbox>
+          </p:fieldset>
+        </ui:repeat>
+
+        <div class="app-barra">
+          <p:commandButton id="salvar" value="Salvar" icon="pi pi-check" action="#{cadastroPerfilBean.salvar}"
+                           update="@form"/>
+          <p:linkButton id="cancelar" value="Cancelar" icon="pi pi-times" outcome="/app/perfil/listar"
+                        styleClass="ui-button-secondary ui-button-flat"/>
+        </div>
+      </h:form>
+    </p:card>
+  </ui:define>
+</ui:composition>

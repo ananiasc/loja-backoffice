@@ -6,7 +6,7 @@
                 template="/template/layout.xhtml">
   <ui:define name="titulo">Início</ui:define>
   <ui:define name="conteudo">
-    <p class="app-saudacao">Olá, <h:outputText value="#{sessionScope.usuarioLogado}"/>. Este é o resumo do estoque.</p>
+    <p class="app-saudacao">Olá, <h:outputText value="#{acesso.nome}"/>. Este é o resumo do estoque.</p>
 
     <div class="app-indicadores">
       <p:card>
@@ -35,7 +35,7 @@
         </p:column>
       </p:dataTable>
       <p:linkButton value="Ver produtos" icon="pi pi-arrow-right" outcome="/app/produtos"
-                    styleClass="ui-button-flat app-ver-mais"/>
+                    styleClass="ui-button-flat app-ver-mais" rendered="#{acesso.pagina('PRODUTOS')}"/>
     </p:card>
   </ui:define>
 </ui:composition>

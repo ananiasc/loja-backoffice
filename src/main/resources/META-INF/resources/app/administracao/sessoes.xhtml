@@ -1,0 +1,44 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="titulo">Usuários logados</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+      <h:form id="lista">
+        <p:commandButton id="atualizar" value="Atualizar" icon="pi pi-refresh"
+                         action="#{usuariosLogadosBean.atualizar}" update="tabela" process="@this"/>
+        <p:dataTable id="tabela" value="#{usuariosLogadosBean.sessoes}" var="sessao" rowKey="#{sessao.chave}"
+                     emptyMessage="Ninguém com sessão aberta" style="margin-top: 1rem">
+          <p:column headerText="Login" sortBy="#{sessao.login}">
+            <h:outputText value="#{sessao.login}"/>
+            <p:tag value="Você" severity="info" rendered="#{sessao.atual}" style="margin-left: .5rem"/>
+          </p:column>
+          <p:column headerText="Nome" sortBy="#{sessao.nome}">
+            <h:outputText value="#{sessao.nome}"/>
+          </p:column>
+          <p:column headerText="Última requisição" sortBy="#{sessao.ultimaRequisicao}">
+            <h:outputText value="#{sessao.ultimaRequisicao}">
+              <f:convertDateTime pattern="dd/MM/yyyy HH:mm:ss" timeZone="America/Sao_Paulo"/>
+            </h:outputText>
+          </p:column>
+          <p:column headerText="Ações" style="width: 10rem" rendered="#{acesso.tem('SESSAO_ENCERRAR')}">
+            <p:commandButton id="encerrar" value="Encerrar" icon="pi pi-power-off" styleClass="ui-button-danger"
+                             action="#{usuariosLogadosBean.encerrar(sessao)}" update="tabela" process="@this"
+                             rendered="#{not sessao.atual}">
+              <p:confirm header="Encerrar sessão" message="Deseja encerrar a sessão de #{sessao.login}?"
+                         icon="pi pi-exclamation-triangle"/>
+            </p:commandButton>
+          </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" responsive="true">
+          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+          <p:commandButton value="Encerrar" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+        </p:confirmDialog>
+      </h:form>
+    </p:card>
+  </ui:define>
+</ui:composition>

@@ -1,0 +1,75 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/layout.xhtml">
+  <ui:define name="metadados">
+    <f:metadata>
+      <f:viewParam name="id" value="#{cadastroUsuarioBean.id}"/>
+      <f:viewAction action="#{cadastroUsuarioBean.carregar}"/>
+    </f:metadata>
+  </ui:define>
+  <ui:define name="titulo">#{empty cadastroUsuarioBean.id ? 'Novo usuário' : 'Alterar usuário'}</ui:define>
+  <ui:define name="conteudo">
+    <p:card>
+      <h:form id="cadastro" styleClass="app-formulario">
+        <div class="campo">
+          <p:outputLabel for="login" value="Login"/>
+          <p:inputText id="login" value="#{cadastroUsuarioBean.form.login}" maxlength="60"
+                       readonly="#{not cadastroUsuarioBean.form.inclusao}" autocomplete="off"/>
+          <small class="app-ajuda">De 3 a 60 caracteres: letras sem acento, números, ponto, hífen, sublinhado ou @.</small>
+          <p:message for="login"/>
+        </div>
+        <div class="campo">
+          <p:outputLabel for="nome" value="Nome"/>
+          <p:inputText id="nome" value="#{cadastroUsuarioBean.form.nome}" maxlength="120"/>
+          <p:message for="nome"/>
+        </div>
+        <div class="campo">
+          <p:outputLabel for="perfis" value="Perfis"/>
+          <p:selectCheckboxMenu id="perfis" value="#{cadastroUsuarioBean.form.perfis}" multiple="true"
+                                filter="true" filterMatchMode="contains" emptyLabel="Escolha os perfis"
+                                updateLabel="true">
+            <f:converter converterId="jakarta.faces.Long"/>
+            <f:selectItems value="#{cadastroUsuarioBean.opcoes}" var="opcao" itemValue="#{opcao.id}"
+                           itemLabel="#{opcao.rotulo}"/>
+          </p:selectCheckboxMenu>
+          <h:panelGroup rendered="#{not empty cadastroUsuarioBean.fixos}" styleClass="app-ajuda" layout="block">
+            Perfis que você não pode alterar:
+            <ui:repeat value="#{cadastroUsuarioBean.fixos}" var="fixo">
+              <p:tag value="#{fixo}" severity="secondary"/>
+            </ui:repeat>
+          </h:panelGroup>
+          <p:message for="perfis"/>
+        </div>
+        <div class="campo">
+          <p:outputLabel for="ativo" value="Ativo"/>
+          <p:toggleSwitch id="ativo" value="#{cadastroUsuarioBean.form.ativo}"/>
+        </div>
+        <ui:fragment rendered="#{cadastroUsuarioBean.form.inclusao or cadastroUsuarioBean.form.login ne acesso.login}">
+          <div class="campo">
+            <p:outputLabel for="senha"
+                           value="#{cadastroUsuarioBean.form.inclusao ? 'Senha inicial' : 'Nova senha (deixe em branco para manter)'}"/>
+            <p:password id="senha" value="#{cadastroUsuarioBean.form.senha}" maxlength="72" feedback="false"
+                        toggleMask="true" autocomplete="new-password"/>
+            <small class="app-ajuda">#{cadastroUsuarioBean.regraDeSenha}</small>
+            <p:message for="senha"/>
+          </div>
+          <div class="campo">
+            <p:outputLabel for="confirmacao" value="Confirme a senha"/>
+            <p:password id="confirmacao" value="#{cadastroUsuarioBean.form.confirmacao}" maxlength="72"
+                        feedback="false" toggleMask="true" autocomplete="new-password"/>
+            <p:message for="confirmacao"/>
+          </div>
+        </ui:fragment>
+        <div class="app-barra">
+          <p:commandButton id="salvar" value="Salvar" icon="pi pi-check" action="#{cadastroUsuarioBean.salvar}"
+                           update="@form"/>
+          <p:linkButton id="cancelar" value="Cancelar" icon="pi pi-times" outcome="/app/usuario/listar"
+                        styleClass="ui-button-secondary ui-button-flat"/>
+        </div>
+      </h:form>
+    </p:card>
+  </ui:define>
+</ui:composition>

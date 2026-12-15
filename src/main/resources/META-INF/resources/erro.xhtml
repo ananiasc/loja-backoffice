@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:p="primefaces">
+<f:view locale="pt_BR" contentType="text/html;charset=UTF-8" encoding="UTF-8">
+  <ui:param name="situacao" value="#{requestScope['jakarta.servlet.error.status_code']}"/>
+  <h:head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>#{situacao eq 404 ? 'Página não encontrada' : 'Erro'} | LojaBackoffice</title>
+    <h:outputStylesheet library="app" name="app.css"/>
+  </h:head>
+  <h:body styleClass="login">
+    <p:card styleClass="login-cartao">
+      <div class="login-marca">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"/>
+        <h1>#{situacao eq 404 ? 'Página não encontrada' : 'Algo deu errado'}</h1>
+        <p>#{situacao eq 404 ? 'O endereço não existe.' : 'Não foi possível concluir o pedido. Tente de novo em instantes.'}</p>
+      </div>
+      <p:linkButton id="voltar" value="Voltar ao painel" icon="pi pi-arrow-left" outcome="/login.xhtml"
+                    styleClass="login-entrar"/>
+    </p:card>
+  </h:body>
+</f:view>
+</html>

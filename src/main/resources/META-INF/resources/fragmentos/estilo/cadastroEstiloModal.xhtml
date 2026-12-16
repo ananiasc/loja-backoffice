@@ -1,0 +1,65 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="cadastroEstiloModal"/>
+    <ui:param name="titulo" value="#{estilosBean.tituloDoCadastro}"/>
+    <ui:param name="bean" value="#{estilosBean}"/>
+    <ui:param name="acao" value="salvar"/>
+    <ui:param name="atualizar" value=":lista:tabela"/>
+    <ui:param name="largura" value="44rem"/>
+    <ui:param name="enctype" value="multipart/form-data"/>
+    <h:panelGroup layout="block" rendered="#{not empty estilosBean.form}">
+      <p:tabView id="abas" widgetVar="abasCadastroEstilo" styleClass="app-abas">
+        <p:tab id="abaDados" title="Dados">
+          <div class="formgrid grid">
+            <div class="field col-12">
+              <p:outputLabel for="nome" value="Nome"/>
+              <p:inputText id="nome" value="#{estilosBean.form.nome}" maxlength="80" styleClass="w-full"/>
+              <p:message for="nome"/>
+            </div>
+            <div class="field col-12 md:col-6">
+              <p:outputLabel for="ordem" value="Ordem"/>
+              <p:inputNumber id="ordem" value="#{estilosBean.form.ordem}" decimalPlaces="0" minValue="1"
+                             maxValue="9999" thousandSeparator="" styleClass="w-full" inputStyleClass="w-full"/>
+              <p:message for="ordem"/>
+            </div>
+            <div class="field col-12 md:col-6 flex align-items-end">
+              <p:selectBooleanCheckbox id="ativo" value="#{estilosBean.form.ativo}" itemLabel="Ativo"
+                                       styleClass="mb-2"/>
+            </div>
+          </div>
+          <h:outputText value="O endereço (slug) é gerado a partir do nome na inclusão e não muda depois."
+                        styleClass="app-ajuda" rendered="#{estilosBean.form.inclusao}"/>
+        </p:tab>
+        <p:tab id="abaImagem" title="Imagem">
+          <div class="flex flex-column align-items-center gap-3 p-3 border-round border-1 surface-border">
+            <h:panelGroup id="previaDaImagem" layout="block" styleClass="flex flex-column align-items-center gap-2">
+              <p:graphicImage id="previa" value="#{estilosBean.previaDaImagem}" stream="false"
+                              rendered="#{estilosBean.temPrevia}" styleClass="app-imagem-produto"
+                              alt="Prévia da imagem do estilo"/>
+              <h:outputText id="nomeDaImagem" value="#{estilosBean.form.nomeDaImagem}"
+                            rendered="#{estilosBean.temPrevia and not estilosBean.imagemNovaNoRascunho}"/>
+              <h:outputText id="imagemNova" value="Nova imagem; será enviada ao salvar."
+                            rendered="#{estilosBean.imagemNovaNoRascunho}" styleClass="app-ajuda"/>
+              <h:panelGroup id="semImagem" layout="block" rendered="#{not estilosBean.temPrevia}"
+                            styleClass="flex flex-column align-items-center app-ajuda">
+                <i class="pi pi-image text-4xl mb-2"/>
+                <span>Nenhuma imagem</span>
+              </h:panelGroup>
+            </h:panelGroup>
+            <p:fileUpload id="imagem" listener="#{estilosBean.aoAnexarImagem}" mode="advanced" auto="true"
+                          process="@this" update="previaDaImagem" label="Anexar imagem"
+                          styleClass="app-upload">
+              <p:validateFile sizeLimit="#{estilosBean.limiteImagem}"
+                              allowTypes="/(\.|\/)(avif|webp|png|jpe?g)$/"/>
+            </p:fileUpload>
+            <small class="app-ajuda">AVIF, WebP, PNG ou JPEG, até 5 MB.</small>
+          </div>
+        </p:tab>
+      </p:tabView>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

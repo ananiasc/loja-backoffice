@@ -1,0 +1,88 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/templatePaginaBackoffice.xhtml">
+  <ui:define name="titulo">Perfis</ui:define>
+  <ui:define name="conteudo">
+    <h:form id="lista">
+      <p:card styleClass="mb-3">
+        <h5 class="mt-0">Parâmetros de Pesquisa</h5>
+        <div class="formgrid grid">
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="texto" value="Nome"/>
+            <p:inputText id="texto" value="#{perfisBean.filtro.nome}" maxlength="60"
+                         placeholder="Preencha o nome do perfil" styleClass="w-full"/>
+          </div>
+          <div class="col-12">
+            <div class="flex justify-content-end flex-wrap gap-2">
+              <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                               action="#{perfisBean.limpar}" process="@this" update="@form"
+                               oncomplete="PF('tabelaPerfis').getPaginator().setPage(0)"/>
+              <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search"
+                               action="#{perfisBean.pesquisar}" process="texto @this"
+                               update="@form" oncomplete="PF('tabelaPerfis').getPaginator().setPage(0)"/>
+            </div>
+          </div>
+        </div>
+      </p:card>
+
+      <p:card>
+        <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="m-0">Perfis Cadastrados</h5>
+          <p:commandButton id="novo" value="Cadastrar" icon="pi pi-plus" action="#{perfisBean.novo}"
+                           process="@this" update=":cadastroPerfilModal" resetValues="true"
+                           oncomplete="if (!args.validationFailed) PF('cadastroPerfilModal').show()"
+                           rendered="#{perfisBean.podeIncluir}"/>
+        </div>
+
+        <p:dataTable id="tabela" widgetVar="tabelaPerfis" value="#{perfisBean.perfis}" var="perfil"
+                     rowKey="#{perfil.id}" lazy="true" paginator="true" rows="10" paginatorPosition="bottom"
+                     rowsPerPageTemplate="10,20,30,40,50"
+                     paginatorTemplate="{CurrentPageReport}  {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                     currentPageReportTemplate="Exibindo de {startRecord} a {endRecord} no total de {totalRecords} registros - Página: {currentPage}/{totalPages}"
+                     emptyMessage="Nenhum perfil encontrado">
+          <p:column headerText="Nome" sortBy="#{perfil.nome}">
+            <h:outputText value="#{perfil.nome}"/>
+            <p:tag value="Administrador" severity="warning" rendered="#{perfil.administrador}"
+                   styleClass="app-marca"/>
+          </p:column>
+          <p:column headerText="Permissões" style="width: 9rem">
+            <h:outputText value="#{perfil.administrador ? 'Todas' : perfil.quantidadeDePermissoes}"/>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{perfil.ativo ? 'Ativo' : 'Inativo'}" severity="#{perfil.ativo ? 'success' : 'danger'}"/>
+          </p:column>
+          <p:column headerText="Ações" style="width: 8rem; text-align: center">
+            <p:menuButton id="acoes" value="Ações">
+              <p:menuitem id="visualizar" value="Visualizar" icon="pi pi-eye"
+                          action="#{perfisBean.visualizar(perfil)}"
+                          process="@this" update=":visualizarPerfilModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) PF('visualizarPerfilModal').show()"/>
+              <p:menuitem id="alterar" value="Alterar" icon="pi pi-file-edit"
+                          action="#{perfisBean.alterar(perfil)}"
+                          process="@this" update=":cadastroPerfilModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) PF('cadastroPerfilModal').show()"
+                          rendered="#{perfisBean.podeAlterar}"/>
+              <p:menuitem id="excluir" value="Excluir" icon="pi pi-trash" styleClass="ui-button-danger"
+                          action="#{perfisBean.excluir(perfil)}" process="@this" update="tabela"
+                          rendered="#{perfisBean.podeExcluir}">
+                <p:confirm header="Excluir perfil" message="Deseja excluir o perfil #{perfil.nome}?"
+                           icon="pi pi-exclamation-triangle"/>
+              </p:menuitem>
+            </p:menuButton>
+          </p:column>
+        </p:dataTable>
+      </p:card>
+
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+        <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+      </p:confirmDialog>
+    </h:form>
+
+    <ui:include src="/fragmentos/perfil/visualizarPerfilModal.xhtml"/>
+    <ui:include src="/fragmentos/perfil/cadastroPerfilModal.xhtml"/>
+  </ui:define>
+</ui:composition>

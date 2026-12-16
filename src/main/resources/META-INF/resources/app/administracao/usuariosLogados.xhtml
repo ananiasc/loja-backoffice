@@ -1,0 +1,82 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/templatePaginaBackoffice.xhtml">
+  <ui:define name="titulo">Usuários logados</ui:define>
+  <ui:define name="conteudo">
+    <h:form id="lista">
+      <p:card styleClass="mb-3">
+        <h5 class="mt-0">Parâmetros de Pesquisa</h5>
+        <div class="formgrid grid">
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="nome" value="Nome"/>
+            <p:inputText id="nome" value="#{usuariosLogadosBean.filtro.nome}" maxlength="120"
+                         placeholder="Preencha o nome do usuário" styleClass="w-full"/>
+          </div>
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="login" value="Login"/>
+            <p:inputText id="login" value="#{usuariosLogadosBean.filtro.login}" maxlength="60"
+                         placeholder="Preencha o login do usuário" styleClass="w-full"/>
+          </div>
+          <div class="col-12">
+            <div class="flex justify-content-end flex-wrap gap-2">
+              <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                               action="#{usuariosLogadosBean.limpar}" process="@this" update="@form"
+                               oncomplete="PF('tabelaUsuariosLogados').getPaginator().setPage(0)"/>
+              <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search"
+                               action="#{usuariosLogadosBean.pesquisar}" process="nome login @this"
+                               update="@form" oncomplete="PF('tabelaUsuariosLogados').getPaginator().setPage(0)"/>
+            </div>
+          </div>
+        </div>
+      </p:card>
+
+      <p:card>
+        <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="m-0">Usuários Logados</h5>
+        </div>
+
+        <p:dataTable id="tabela" widgetVar="tabelaUsuariosLogados" value="#{usuariosLogadosBean.sessoes}"
+                     var="logado" rowKey="#{logado.login}" lazy="true" paginator="true" rows="10"
+                     paginatorPosition="bottom"
+                     rowsPerPageTemplate="10,20,30,40,50"
+                     paginatorTemplate="{CurrentPageReport}  {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                     currentPageReportTemplate="Exibindo de {startRecord} a {endRecord} no total de {totalRecords} registros - Página: {currentPage}/{totalPages}"
+                     emptyMessage="Ninguém com sessão aberta">
+          <p:column headerText="Login" sortBy="#{logado.login}">
+            <h:outputText value="#{logado.login}"/>
+            <p:tag value="Você" severity="info" rendered="#{logado.atual}" styleClass="ml-2"/>
+          </p:column>
+          <p:column headerText="Nome" sortBy="#{logado.nome}">
+            <h:outputText value="#{logado.nome}"/>
+          </p:column>
+          <p:column headerText="Sessões" style="width: 7rem">
+            <h:outputText value="#{logado.quantidadeDeSessoes}"/>
+          </p:column>
+          <p:column headerText="Última requisição">
+            <h:outputText value="#{logado.ultimaRequisicao}">
+              <f:convertDateTime pattern="dd/MM/yyyy HH:mm:ss" timeZone="America/Sao_Paulo"/>
+            </h:outputText>
+          </p:column>
+          <p:column headerText="Ações" style="width: 8rem; text-align: center"
+                    rendered="#{acesso.tem('SESSAO_ENCERRAR')}">
+            <p:menuButton id="acoes" value="Ações" rendered="#{logado.gerivel and not logado.atual}">
+              <p:menuitem id="encerrar" value="Encerrar sessão" icon="pi pi-power-off" styleClass="ui-button-danger"
+                          action="#{usuariosLogadosBean.encerrar(logado)}" update="tabela" process="@this">
+                <p:confirm header="Encerrar sessões" message="Deseja encerrar as sessões de #{logado.login}?"
+                           icon="pi pi-exclamation-triangle"/>
+              </p:menuitem>
+            </p:menuButton>
+          </p:column>
+        </p:dataTable>
+      </p:card>
+
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+        <p:commandButton value="Sim, encerrar" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+      </p:confirmDialog>
+    </h:form>
+  </ui:define>
+</ui:composition>

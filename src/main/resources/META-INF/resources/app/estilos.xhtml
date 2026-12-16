@@ -1,0 +1,104 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/templatePaginaBackoffice.xhtml">
+  <ui:define name="titulo">Estilos</ui:define>
+  <ui:define name="conteudo">
+    <h:form id="lista">
+      <p:card styleClass="mb-3">
+        <h5 class="mt-0">Parâmetros de Pesquisa</h5>
+        <div class="formgrid grid">
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="nome" value="Nome"/>
+            <p:inputText id="nome" value="#{estilosBean.filtro.nome}" maxlength="80"
+                         placeholder="Preencha o nome do estilo" styleClass="w-full"/>
+          </div>
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="situacao" value="Situação"/>
+            <p:selectOneMenu id="situacao" value="#{estilosBean.filtro.situacao}" autoWidth="false"
+                             styleClass="w-full">
+              <f:selectItem itemValue="ATIVOS" itemLabel="Ativos"/>
+              <f:selectItem itemValue="INATIVOS" itemLabel="Inativos"/>
+              <f:selectItem itemValue="TODOS" itemLabel="Todos"/>
+            </p:selectOneMenu>
+          </div>
+          <div class="col-12">
+            <div class="flex justify-content-end flex-wrap gap-2">
+              <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                               action="#{estilosBean.limpar}" process="@this" update="@form"
+                               oncomplete="PF('tabelaEstilos').getPaginator().setPage(0)"/>
+              <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search"
+                               action="#{estilosBean.pesquisar}" process="nome situacao @this"
+                               update="@form" oncomplete="PF('tabelaEstilos').getPaginator().setPage(0)"/>
+            </div>
+          </div>
+        </div>
+      </p:card>
+
+      <p:card>
+        <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="m-0">Estilos Cadastrados</h5>
+          <p:commandButton id="novo" value="Cadastrar" icon="pi pi-plus" action="#{estilosBean.novo}"
+                           process="@this" update=":cadastroEstiloModal" resetValues="true"
+                           oncomplete="if (!args.validationFailed) { PF('abasCadastroEstilo').select(0); PF('cadastroEstiloModal').show(); }"
+                           rendered="#{estilosBean.podeIncluir}"/>
+        </div>
+
+        <p:dataTable id="tabela" widgetVar="tabelaEstilos" value="#{estilosBean.estilos}" var="estilo"
+                     rowKey="#{estilo.id}" lazy="true" paginator="true" rows="10" paginatorPosition="bottom"
+                     rowsPerPageTemplate="10,20,30,40,50"
+                     paginatorTemplate="{CurrentPageReport}  {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                     currentPageReportTemplate="Exibindo de {startRecord} a {endRecord} no total de {totalRecords} registros - Página: {currentPage}/{totalPages}"
+                     emptyMessage="Nenhum estilo encontrado">
+          <p:column headerText="Ordem" sortBy="#{estilo.ordem}" style="width: 7rem">
+            <h:outputText value="#{estilo.ordem}"/>
+          </p:column>
+          <p:column headerText="Nome" sortBy="#{estilo.nome}">
+            <h:outputText value="#{estilo.nome}"/>
+          </p:column>
+          <p:column headerText="Slug" sortBy="#{estilo.slug}">
+            <h:outputText value="#{estilo.slug}"/>
+          </p:column>
+          <p:column headerText="Imagem" style="width: 6rem">
+            <p:graphicImage id="miniatura" value="#{estilosBean.miniatura(estilo)}" stream="false"
+                            rendered="#{estilosBean.temMiniatura(estilo)}" styleClass="app-miniatura"
+                            alt="Imagem do estilo #{estilo.nome}"/>
+            <h:outputText value="—" rendered="#{not estilosBean.temMiniatura(estilo)}"/>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{estilo.ativo ? 'Ativo' : 'Inativo'}" severity="#{estilo.ativo ? 'success' : 'danger'}"/>
+          </p:column>
+          <p:column headerText="Ações" style="width: 8rem; text-align: center">
+            <p:menuButton id="acoes" value="Ações">
+              <p:menuitem id="visualizar" value="Visualizar" icon="pi pi-eye"
+                          action="#{estilosBean.visualizar(estilo)}"
+                          process="@this" update=":visualizarEstiloModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) { PF('abasVisualizarEstilo').select(0); PF('visualizarEstiloModal').show(); }"/>
+              <p:menuitem id="alterar" value="Alterar" icon="pi pi-file-edit"
+                          action="#{estilosBean.alterar(estilo)}"
+                          process="@this" update=":cadastroEstiloModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) { PF('abasCadastroEstilo').select(0); PF('cadastroEstiloModal').show(); }"
+                          rendered="#{estilosBean.podeAlterar}"/>
+              <p:menuitem id="excluir" value="Excluir" icon="pi pi-trash" styleClass="ui-button-danger"
+                          action="#{estilosBean.excluir(estilo)}" process="@this" update="tabela"
+                          rendered="#{estilosBean.podeExcluir}">
+                <p:confirm header="Excluir estilo" message="Deseja excluir o estilo #{estilo.nome}? A imagem dele também será apagada."
+                           icon="pi pi-exclamation-triangle"/>
+              </p:menuitem>
+            </p:menuButton>
+          </p:column>
+        </p:dataTable>
+      </p:card>
+
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+        <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+      </p:confirmDialog>
+    </h:form>
+
+    <ui:include src="/fragmentos/estilo/visualizarEstiloModal.xhtml"/>
+    <ui:include src="/fragmentos/estilo/cadastroEstiloModal.xhtml"/>
+  </ui:define>
+</ui:composition>

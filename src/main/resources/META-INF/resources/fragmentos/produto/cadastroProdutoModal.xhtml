@@ -1,0 +1,92 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="cadastroProdutoModal"/>
+    <ui:param name="titulo" value="#{produtosBean.tituloDoCadastro}"/>
+    <ui:param name="bean" value="#{produtosBean}"/>
+    <ui:param name="acao" value="salvar"/>
+    <ui:param name="atualizar" value=":lista:tabela"/>
+    <ui:param name="largura" value="52rem"/>
+    <ui:param name="enctype" value="multipart/form-data"/>
+    <h:panelGroup layout="block" rendered="#{not empty produtosBean.form}">
+      <p:tabView id="abas" widgetVar="abasCadastroProduto" styleClass="app-abas">
+        <p:tab id="abaDados" title="Dados">
+          <div class="formgrid grid">
+            <div class="field col-12">
+              <p:outputLabel for="nome" value="Nome"/>
+              <p:inputText id="nome" value="#{produtosBean.form.nome}" maxlength="120" styleClass="w-full"/>
+              <p:message for="nome"/>
+            </div>
+            <div class="field col-12">
+              <p:outputLabel for="descricao" value="Descrição"/>
+              <p:inputTextarea id="descricao" value="#{produtosBean.form.descricao}" maxlength="2000" rows="4"
+                               autoResize="false" styleClass="w-full"/>
+              <p:message for="descricao"/>
+            </div>
+            <div class="field col-12 md:col-6">
+              <p:outputLabel for="categoria" value="Categoria"/>
+              <p:selectOneMenu id="categoria" value="#{produtosBean.form.categoriaId}" autoWidth="false"
+                               styleClass="w-full">
+                <f:selectItem itemLabel="Selecione" noSelectionOption="true"/>
+                <f:selectItems value="#{produtosBean.categoriasAtivas}" var="categoria" itemValue="#{categoria.id}"
+                               itemLabel="#{categoria.nome}"/>
+              </p:selectOneMenu>
+              <p:message for="categoria"/>
+            </div>
+            <div class="field col-12 md:col-6">
+              <p:outputLabel for="estoque" value="Estoque"/>
+              <p:inputNumber id="estoque" value="#{produtosBean.form.estoque}" decimalPlaces="0"
+                             thousandSeparator="." styleClass="w-full" inputStyleClass="w-full"/>
+              <p:message for="estoque"/>
+            </div>
+            <div class="field col-12 md:col-4">
+              <p:outputLabel for="preco" value="Preço"/>
+              <p:inputNumber id="preco" value="#{produtosBean.form.preco}" symbol="R$ " decimalSeparator=","
+                             thousandSeparator="." styleClass="w-full" inputStyleClass="w-full"/>
+              <p:message for="preco"/>
+            </div>
+            <div class="field col-12 md:col-4">
+              <p:outputLabel for="precoOriginal" value="Preço original"/>
+              <p:inputNumber id="precoOriginal" value="#{produtosBean.form.precoOriginal}" symbol="R$ "
+                             decimalSeparator="," thousandSeparator="." styleClass="w-full"
+                             inputStyleClass="w-full"/>
+              <p:message for="precoOriginal"/>
+            </div>
+            <div class="field col-12 md:col-4 flex align-items-end">
+              <p:selectBooleanCheckbox id="ativo" value="#{produtosBean.form.ativo}" itemLabel="Ativo"
+                                       styleClass="mb-2"/>
+            </div>
+          </div>
+        </p:tab>
+        <p:tab id="abaImagem" title="Imagem">
+          <div class="flex flex-column align-items-center gap-3 p-3 border-round border-1 surface-border">
+            <h:panelGroup id="previaDaImagem" layout="block" styleClass="flex flex-column align-items-center gap-2">
+              <p:graphicImage id="previa" value="#{produtosBean.previaDaImagem}" stream="false"
+                              rendered="#{produtosBean.temPrevia}" styleClass="app-imagem-produto"
+                              alt="Prévia da imagem do produto"/>
+              <h:outputText id="nomeDaImagem" value="#{produtosBean.form.nomeDaImagem}"
+                            rendered="#{produtosBean.temPrevia and not produtosBean.imagemNovaNoRascunho}"/>
+              <h:outputText id="imagemNova" value="Nova imagem; será enviada ao salvar."
+                            rendered="#{produtosBean.imagemNovaNoRascunho}" styleClass="app-ajuda"/>
+              <h:panelGroup id="semImagem" layout="block" rendered="#{not produtosBean.temPrevia}"
+                            styleClass="flex flex-column align-items-center app-ajuda">
+                <i class="pi pi-image text-4xl mb-2"/>
+                <span>Nenhuma imagem</span>
+              </h:panelGroup>
+            </h:panelGroup>
+            <p:fileUpload id="imagem" listener="#{produtosBean.aoAnexarImagem}" mode="advanced" auto="true"
+                          process="@this" update="previaDaImagem" label="Anexar imagem"
+                          styleClass="app-upload">
+              <p:validateFile sizeLimit="#{produtosBean.limiteImagem}"
+                              allowTypes="/(\.|\/)(avif|webp|png|jpe?g)$/"/>
+            </p:fileUpload>
+            <small class="app-ajuda">AVIF, WebP, PNG ou JPEG, até 5 MB.</small>
+          </div>
+        </p:tab>
+      </p:tabView>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

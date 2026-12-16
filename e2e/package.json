@@ -1,0 +1,16 @@
+{
+  "name": "loja-backoffice-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes e2e do LojaBackoffice com Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "install:browsers": "playwright install chromium",
+    "relatorio": "playwright show-report relatorio/html"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "3.1191.0",
+    "@playwright/test": "1.65.2",
+    "dotenv": "16.4.7"
+  }
+}

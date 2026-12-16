@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="primefaces">
+<f:view locale="pt_BR" contentType="text/html;charset=UTF-8" encoding="UTF-8">
+  <h:head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Acesso negado | LojaBackoffice</title>
+    <h:outputStylesheet library="app" name="backoffice.css"/>
+  </h:head>
+  <h:body styleClass="login">
+    <p:card styleClass="login-cartao">
+      <div class="login-marca">
+        <i class="pi pi-lock" aria-hidden="true"/>
+        <h1>Acesso negado</h1>
+        <p>Você não tem permissão para acessar esta página ou fazer esta ação. Fale com um administrador.</p>
+      </div>
+      <p:linkButton id="voltar" value="Voltar ao painel" icon="pi pi-arrow-left"
+                    outcome="#{acesso.autenticado ? acesso.paginaDeEntrada : '/login.xhtml'}"
+                    styleClass="login-entrar"/>
+    </p:card>
+  </h:body>
+</f:view>
+</html>

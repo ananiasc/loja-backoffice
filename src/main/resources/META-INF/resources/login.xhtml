@@ -5,32 +5,39 @@
       xmlns:f="jakarta.faces.core"
       xmlns:p="primefaces">
 <f:view locale="pt_BR" contentType="text/html;charset=UTF-8" encoding="UTF-8">
+  <f:metadata>
+    <f:viewAction action="#{loginBean.redirecionarSeAutenticado}"/>
+  </f:metadata>
   <h:head>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Entrar | LojaBackoffice</title>
-    <h:outputStylesheet library="app" name="app.css"/>
+    <h:outputStylesheet library="app" name="backoffice.css"/>
   </h:head>
   <h:body styleClass="login">
     <p:card styleClass="login-cartao">
       <div class="login-marca">
         <i class="pi pi-box" aria-hidden="true"/>
         <h1>LojaBackoffice</h1>
-        <p>Use qualquer usuário e senha</p>
+        <p>Entre com o seu usuário do painel</p>
       </div>
-      <h:form id="login">
+      <p:staticMessage id="erro" severity="error" summary="#{loginBean.erro}" closable="false"
+                       rendered="#{not empty loginBean.erro}" styleClass="login-aviso"/>
+      <p:staticMessage id="aviso" severity="info" summary="#{loginBean.aviso}" closable="false"
+                       rendered="#{empty loginBean.erro and not empty loginBean.aviso}" styleClass="login-aviso"/>
+      <h:form id="login" prependId="false">
         <div class="campo">
           <p:outputLabel for="usuario" value="Usuário"/>
-          <p:inputText id="usuario" value="#{loginBean.usuario}" autocomplete="username"/>
-          <p:message for="usuario"/>
+          <p:inputText id="usuario" value="#{loginBean.ultimoLogin}" maxlength="60"
+                       autocomplete="username" required="true"/>
         </div>
         <div class="campo">
           <p:outputLabel for="senha" value="Senha"/>
-          <p:password id="senha" value="#{loginBean.senha}" toggleMask="true" autocomplete="current-password"/>
-          <p:message for="senha"/>
+          <p:password id="senha" maxlength="72" toggleMask="true" feedback="false"
+                      autocomplete="current-password" required="true"/>
         </div>
-        <p:commandButton id="entrar" value="Entrar" icon="pi pi-sign-in" action="#{loginBean.entrar}"
-                         update="@form" styleClass="login-entrar"/>
-        <p:focus context="login"/>
+        <input type="hidden" name="#{_csrf.parameterName}" value="#{_csrf.token}"/>
+        <p:commandButton id="entrar" value="Entrar" icon="pi pi-sign-in" ajax="false" styleClass="login-entrar"/>
+        <p:focus for="usuario"/>
       </h:form>
     </p:card>
   </h:body>

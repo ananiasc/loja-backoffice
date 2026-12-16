@@ -1,0 +1,62 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="cadastroUsuarioModal"/>
+    <ui:param name="titulo" value="#{usuariosBean.tituloDoCadastro}"/>
+    <ui:param name="bean" value="#{usuariosBean}"/>
+    <ui:param name="acao" value="salvar"/>
+    <ui:param name="atualizar" value=":lista:tabela"/>
+    <h:panelGroup layout="block" rendered="#{not empty usuariosBean.form}">
+      <div class="campo">
+        <p:outputLabel for="login" value="Login"/>
+        <p:inputText id="login" value="#{usuariosBean.form.login}" maxlength="60"
+                     readonly="#{not usuariosBean.form.inclusao}" autocomplete="off"/>
+        <small class="app-ajuda">De 3 a 60 caracteres: letras sem acento, números, ponto, hífen, sublinhado ou @.</small>
+        <p:message for="login"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="nome" value="Nome"/>
+        <p:inputText id="nome" value="#{usuariosBean.form.nome}" maxlength="120"/>
+        <p:message for="nome"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="perfis" value="Perfis"/>
+        <p:selectCheckboxMenu id="perfis" value="#{usuariosBean.form.perfis}" multiple="true" filter="true"
+                              filterMatchMode="contains" emptyLabel="Escolha os perfis" updateLabel="true">
+          <f:converter converterId="jakarta.faces.Long"/>
+          <f:selectItems value="#{usuariosBean.opcoes}" var="opcao" itemValue="#{opcao.id}"
+                         itemLabel="#{opcao.rotulo}"/>
+        </p:selectCheckboxMenu>
+        <h:panelGroup rendered="#{not empty usuariosBean.fixos}" styleClass="app-ajuda" layout="block">
+          Perfis que você não pode alterar:
+          <ui:repeat value="#{usuariosBean.fixos}" var="fixo">
+            <p:tag value="#{fixo}" severity="secondary"/>
+          </ui:repeat>
+        </h:panelGroup>
+        <p:message for="perfis"/>
+      </div>
+      <div class="campo">
+        <p:outputLabel for="ativo" value="Ativo"/>
+        <p:toggleSwitch id="ativo" value="#{usuariosBean.form.ativo}"/>
+      </div>
+      <ui:fragment rendered="#{usuariosBean.mostraSenha}">
+        <div class="campo">
+          <p:outputLabel for="senha" value="#{usuariosBean.rotuloDaSenha}"/>
+          <p:password id="senha" value="#{usuariosBean.form.senha}" maxlength="72" feedback="false"
+                      toggleMask="true" autocomplete="new-password"/>
+          <small class="app-ajuda">#{usuariosBean.regraDeSenha}</small>
+          <p:message for="senha"/>
+        </div>
+        <div class="campo">
+          <p:outputLabel for="confirmacao" value="Confirme a senha"/>
+          <p:password id="confirmacao" value="#{usuariosBean.form.confirmacao}" maxlength="72" feedback="false"
+                      toggleMask="true" autocomplete="new-password"/>
+          <p:message for="confirmacao"/>
+        </div>
+      </ui:fragment>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

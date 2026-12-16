@@ -1,0 +1,36 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <p:dialog id="bloqueioClienteModal" widgetVar="bloqueioClienteModal" header="Bloquear cliente" modal="true"
+            responsive="true" resizable="false" draggable="false" closeOnEscape="true" width="36rem"
+            styleClass="app-modal">
+    <h:form id="bloqueioClienteModalForm" styleClass="app-formulario">
+      <h:panelGroup id="corpo" layout="block" styleClass="app-modal-corpo">
+        <p:messages id="mensagens" for="modal" forType="key" closable="true"/>
+        <h:panelGroup layout="block" rendered="#{not empty clientesBean.clienteABloquear}">
+          <p class="mt-0">
+            Deseja bloquear o cliente <strong><h:outputText id="nomeDoCliente" value="#{clientesBean.clienteABloquear.nome}"/></strong>
+            (<h:outputText value="#{clientesBean.clienteABloquear.email}"/>)? Ele deixa de conseguir entrar no site até ser
+            desbloqueado.
+          </p>
+          <div class="field">
+            <p:outputLabel for="motivo" value="Motivo (opcional)"/>
+            <p:inputTextarea id="motivo" value="#{clientesBean.motivo}" maxlength="500" rows="4"
+                             counter="contador" counterTemplate="{0} caracteres restantes" autoResize="false"
+                             styleClass="w-full"/>
+            <h:outputText id="contador" styleClass="app-ajuda"/>
+          </div>
+        </h:panelGroup>
+      </h:panelGroup>
+      <div class="app-modal-rodape">
+        <p:commandButton id="bloquear" value="Bloquear" icon="pi pi-lock" styleClass="ui-button-danger"
+                         action="#{clientesBean.bloquear}" process="@form" update="corpo :lista:tabela"
+                         oncomplete="if (!args.validationFailed) PF('bloqueioClienteModal').hide()"/>
+        <p:commandButton id="fechar" type="button" icon="pi pi-times" value="Cancelar"
+                         styleClass="ui-button-outlined" onclick="PF('bloqueioClienteModal').hide()"/>
+      </div>
+    </h:form>
+  </p:dialog>
+</ui:composition>

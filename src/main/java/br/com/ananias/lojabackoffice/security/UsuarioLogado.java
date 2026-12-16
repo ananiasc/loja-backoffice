@@ -17,12 +17,14 @@ public final class UsuarioLogado implements UserDetails {
     private final Long id;
     private final String login;
     private final String nome;
+    private final String tema;
     private final List<GrantedAuthority> autoridades;
 
     public UsuarioLogado(Usuario usuario, Collection<? extends GrantedAuthority> autoridades) {
         this.id = usuario.getId();
         this.login = usuario.getLogin();
         this.nome = usuario.getNome();
+        this.tema = usuario.getTema();
         this.autoridades = List.copyOf(autoridades);
     }
 
@@ -32,6 +34,10 @@ public final class UsuarioLogado implements UserDetails {
 
     public String getNome() {
         return nome;
+    }
+
+    public String getTema() {
+        return tema;
     }
 
     @Override

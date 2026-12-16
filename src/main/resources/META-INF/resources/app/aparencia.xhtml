@@ -10,10 +10,10 @@
       <h:form id="aparencia">
         <div class="campo">
           <p:outputLabel for="tema" value="Tema do PrimeFaces"/>
-          <p:selectOneMenu id="tema" value="#{temaBean.tema}" filter="true" filterMatchMode="contains">
+          <p:selectOneMenu id="tema" value="#{temaBean.escolha}" filter="true" filterMatchMode="contains">
             <f:selectItems value="#{temaBean.temas}"/>
           </p:selectOneMenu>
-          <small>A escolha vale até você sair.</small>
+          <small>A escolha fica salva para o seu usuário e volta a cada login.</small>
         </div>
         <p:commandButton id="aplicar" value="Aplicar" icon="pi pi-check" action="#{temaBean.aplicar}"/>
       </h:form>

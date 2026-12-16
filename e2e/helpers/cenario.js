@@ -124,6 +124,13 @@ function categoriaNoBanco(nome) {
   return { slug, ativo: ativo === 'true' };
 }
 
+function temaDoUsuario(alvo) {
+  const linha = banco.consultar(`select coalesce(u.tema, '') || '|' || u.versao || '|' || coalesce(u.data_alteracao::text, '')
+    from backoffice.usuario u where u.login = ${texto(alvo.login)} and u.login like ${PADROES_DE_TESTE['e2e.%']}`);
+  const [tema, versao, alteracao] = linha.split('|');
+  return { tema: tema || null, versao: Number(versao), alteracao: alteracao || null };
+}
+
 function produtoChamado(nome, categoriaDoProduto, estoque = 10) {
   const criado = banco.consultar(`insert into public.produto (nome, descricao, preco, estoque, ativo, categoria_id)
     select ${texto(nome)}, 'Produto criado pelo e2e', 49.90, ${Number(estoque)}, true, c.id
@@ -182,6 +189,7 @@ module.exports = {
   categoria,
   inativarCategoria,
   categoriaNoBanco,
+  temaDoUsuario,
   produtoChamado,
   produtoNoBanco,
   imagemDoProduto,

@@ -44,6 +44,34 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UsuarioService {
 
+    public static final List<String> TEMAS = List.of(
+            "aura-light-emerald",
+            "aura-dark-emerald",
+            "saga-blue",
+            "arya-blue",
+            "vela-blue",
+            "bootstrap4-blue-light",
+            "bootstrap4-blue-dark",
+            "bootstrap4-purple-light",
+            "bootstrap4-purple-dark",
+            "material-indigo-light",
+            "material-indigo-dark",
+            "material-deeppurple-light",
+            "material-deeppurple-dark",
+            "material-compact-indigo-light",
+            "material-compact-indigo-dark",
+            "material-compact-deeppurple-light",
+            "material-compact-deeppurple-dark",
+            "nova-light",
+            "nova-dark",
+            "nova-colored",
+            "luna-amber",
+            "luna-blue",
+            "luna-green",
+            "luna-pink");
+
+    public static final String TEMA_PADRAO = TEMAS.getFirst();
+
     private final UsuarioRepository usuarios;
     private final PerfilRepository perfis;
     private final PasswordEncoder codificador;
@@ -244,6 +272,21 @@ public class UsuarioService {
     private static Pageable paginacao(UsuarioFiltroDTO filtro) {
         Sort ordenacao = OrdenacaoUtil.criar(filtro.getSortBy(), Sort.by("nome", "login"));
         return PageRequest.of(filtro.getQtdRegistros(), filtro.getPageSize(), ordenacao);
+    }
+
+    public void gravarTema(String tema) {
+        acesso.exigir(CodigoPermissao.APARENCIA_ALTERAR);
+        if (tema == null || !TEMAS.contains(tema)) {
+            throw new NegocioException("Tema inválido.");
+        }
+        usuarios.gravarTema(acesso.exigirUsuario().getId(), tema);
+    }
+
+    public static String temaOuPadrao(String tema) {
+        if (tema != null && TEMAS.contains(tema)) {
+            return tema;
+        }
+        return TEMA_PADRAO;
     }
 
     private void conferir(Object objeto) {

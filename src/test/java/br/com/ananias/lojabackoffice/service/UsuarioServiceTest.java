@@ -292,6 +292,46 @@ class UsuarioServiceTest {
         assertThat(servico.paraIncluir().isInclusao()).isTrue();
     }
 
+    @Test
+    void temaGravaSoParaOUsuarioLogadoSemMexerNaVersaoNemNaAuditoria() {
+        Usuario logado = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
+        Long versao = logado.getVersao();
+        comoUsuario(logado);
+
+        servico.gravarTema("arya-blue");
+
+        verify(usuarios).gravarTema(logado.getId(), "arya-blue");
+        verify(usuarios, never()).saveAndFlush(any());
+        verify(usuarios, never()).save(any());
+        verify(usuarios, never()).findById(anyLong());
+        assertThat(logado.getVersao()).isEqualTo(versao);
+        assertThat(logado.getDataAlteracao()).isNull();
+        assertThat(logado.getUsuarioAlteracao()).isNull();
+    }
+
+    @Test
+    void temaForaDaListaOuSemPermissaoERecusadoNoServidor() {
+        comoUsuario(usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR)));
+        for (String invalido : Arrays.asList("tema-inventado", "", null, "../saga-blue")) {
+            assertThatThrownBy(() -> servico.gravarTema(invalido)).isInstanceOf(NegocioException.class)
+                    .hasMessage("Tema inválido.");
+        }
+
+        comoUsuario(usuario(perfil(CodigoPermissao.INICIO_VISUALIZAR)));
+        assertThatThrownBy(() -> servico.gravarTema("arya-blue")).isInstanceOf(AccessDeniedException.class);
+
+        EntidadesEmMemoria.sair();
+        assertThatThrownBy(() -> servico.gravarTema("arya-blue")).isInstanceOf(AccessDeniedException.class);
+        verify(usuarios, never()).gravarTema(any(), any());
+    }
+
+    @Test
+    void temaGravadoQueSaiuDaListaCaiNoPadrao() {
+        assertThat(UsuarioService.temaOuPadrao("luna-blue")).isEqualTo("luna-blue");
+        assertThat(UsuarioService.temaOuPadrao(null)).isEqualTo("aura-light-emerald");
+        assertThat(UsuarioService.temaOuPadrao("tema-removido")).isEqualTo("aura-light-emerald");
+    }
+
     private Perfil cadastrar(Perfil perfil) {
         cadastrados.add(perfil);
         when(perfis.findById(perfil.getId())).thenReturn(Optional.of(perfil));

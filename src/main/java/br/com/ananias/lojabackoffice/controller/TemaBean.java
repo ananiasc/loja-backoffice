@@ -1,67 +1,72 @@
 package br.com.ananias.lojabackoffice.controller;
 
-import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.security.Acesso;
+import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.service.UsuarioService;
+import br.com.ananias.lojabackoffice.util.jsf.FacesUtil;
+import br.com.ananias.lojabackoffice.util.jsf.UtilMensagens;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.annotation.SessionScope;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Component
 @SessionScope
 @RequiredArgsConstructor
 public class TemaBean implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
-    private static final List<String> TEMAS = List.of(
-            "aura-light-emerald",
-            "aura-dark-emerald",
-            "saga-blue",
-            "arya-blue",
-            "vela-blue",
-            "bootstrap4-blue-light",
-            "bootstrap4-blue-dark",
-            "bootstrap4-purple-light",
-            "bootstrap4-purple-dark",
-            "material-indigo-light",
-            "material-indigo-dark",
-            "material-deeppurple-light",
-            "material-deeppurple-dark",
-            "material-compact-indigo-light",
-            "material-compact-indigo-dark",
-            "material-compact-deeppurple-light",
-            "material-compact-deeppurple-dark",
-            "nova-light",
-            "nova-dark",
-            "nova-colored",
-            "luna-amber",
-            "luna-blue",
-            "luna-green",
-            "luna-pink");
-
-    private String tema = TEMAS.getFirst();
-
     private final transient Acesso acesso;
+    private final transient UsuarioService servico;
+
+    private Long carregadoPara;
+    private String tema = UsuarioService.TEMA_PADRAO;
+    private String escolha;
 
     public String aplicar() {
-        acesso.exigir(CodigoPermissao.APARENCIA_ALTERAR);
+        try {
+            servico.gravarTema(escolha);
+        } catch (NegocioException e) {
+            UtilMensagens.mensagemError(e.getMessage());
+            FacesUtil.validationFailed();
+            return null;
+        }
+        tema = escolha;
         return "/app/aparencia?faces-redirect=true";
     }
 
     public List<String> getTemas() {
-        return TEMAS;
+        return UsuarioService.TEMAS;
     }
 
     public String getTema() {
+        Optional<UsuarioLogado> usuario = acesso.usuario();
+        if (usuario.isEmpty()) {
+            return UsuarioService.TEMA_PADRAO;
+        }
+        if (!Objects.equals(carregadoPara, usuario.get().getId())) {
+            carregadoPara = usuario.get().getId();
+            tema = UsuarioService.temaOuPadrao(usuario.get().getTema());
+        }
         return tema;
     }
 
-    public void setTema(String tema) {
-        if (TEMAS.contains(tema)) {
-            this.tema = tema;
+    public String getEscolha() {
+        if (escolha == null) {
+            return getTema();
         }
+        return escolha;
+    }
+
+    public void setEscolha(String escolha) {
+        this.escolha = escolha;
     }
 }

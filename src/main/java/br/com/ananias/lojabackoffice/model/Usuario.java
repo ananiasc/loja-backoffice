@@ -41,6 +41,9 @@ public class Usuario extends Auditado {
     @Column(name = "data_alteracao_senha")
     private Instant dataAlteracaoSenha;
 
+    @Column(length = 60, insertable = false, updatable = false)
+    private String tema;
+
     @ManyToMany
     @JoinTable(name = "usuario_perfil",
             joinColumns = @JoinColumn(name = "id_usuario"),
@@ -61,6 +64,10 @@ public class Usuario extends Auditado {
 
     public String getLogin() {
         return login;
+    }
+
+    public String getTema() {
+        return tema;
     }
 
     public String getNome() {

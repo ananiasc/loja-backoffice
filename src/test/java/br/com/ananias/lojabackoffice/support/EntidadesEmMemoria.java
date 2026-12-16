@@ -64,10 +64,9 @@ public final class EntidadesEmMemoria {
 
     public static Categoria categoria(String nome) {
         Categoria categoria = BeanUtils.instantiateClass(Categoria.class);
-        ReflectionTestUtils.setField(categoria, "id", IDS.incrementAndGet());
-        ReflectionTestUtils.setField(categoria, "nome", nome);
-        ReflectionTestUtils.setField(categoria, "slug", nome.toLowerCase());
-        return categoria;
+        categoria.setNome(nome);
+        categoria.setSlug(nome.toLowerCase());
+        return comIdEVersao(categoria);
     }
 
     public static Produto produto(Categoria categoria) {

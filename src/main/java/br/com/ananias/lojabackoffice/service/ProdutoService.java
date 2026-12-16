@@ -32,10 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
-import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -94,9 +92,15 @@ public class ProdutoService {
     }
 
     @Transactional(readOnly = true)
-    public List<OpcaoCategoria> categorias() {
+    public List<OpcaoCategoria> categoriasDoFiltro() {
         acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
         return categorias.listarParaSelect();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpcaoCategoria> categoriasAtivas() {
+        acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
+        return categorias.listarAtivasParaSelect();
     }
 
     @Transactional(readOnly = true)
@@ -178,6 +182,9 @@ public class ProdutoService {
         exigirPrecoOriginalMaior(form);
         Categoria categoria = categorias.findById(form.getCategoriaId())
                 .orElseThrow(() -> new NegocioException("Categoria não encontrada."));
+        if (!categoria.isAtivo()) {
+            throw new NegocioException("Categoria inativa. Escolha outra.");
+        }
         produto.setNome(form.getNome().strip());
         produto.setDescricao(form.getDescricao().strip());
         produto.setCategoria(categoria);
@@ -207,8 +214,7 @@ public class ProdutoService {
     }
 
     private static String slug(String nome) {
-        String semAcento = Normalizer.normalize(nome, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        String slug = semAcento.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        String slug = CategoriaService.slug(nome);
         if (slug.length() > TAMANHO_MAXIMO_DO_SLUG) {
             slug = slug.substring(0, TAMANHO_MAXIMO_DO_SLUG).replaceAll("-+$", "");
         }

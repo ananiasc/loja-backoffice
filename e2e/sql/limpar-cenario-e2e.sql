@@ -25,6 +25,13 @@ BEGIN
         RAISE EXCEPTION 'Há produto fora do prefixo "e2e " incluído por usuário de teste; limpe-o à mão antes.';
     END IF;
     IF EXISTS (
+        SELECT 1 FROM public.categoria c
+        WHERE c.usuario_inclusao IN (SELECT id FROM e2e_usuario)
+          AND NOT (c.nome LIKE 'e2e %' AND c.slug LIKE 'e2e-%')
+    ) THEN
+        RAISE EXCEPTION 'Há categoria fora do prefixo "e2e " incluída por usuário de teste; limpe-a à mão antes.';
+    END IF;
+    IF EXISTS (
         SELECT 1 FROM public.secao_produto sp WHERE sp.produto_id IN (SELECT id FROM e2e_produto)
     ) THEN
         RAISE EXCEPTION 'Há produto e2e em seção da página inicial; limpe-o à mão antes.';
@@ -40,6 +47,9 @@ WHERE c.nome LIKE 'e2e %'
   AND NOT EXISTS (SELECT 1 FROM public.produto p WHERE p.categoria_id = c.id);
 
 UPDATE public.produto SET usuario_alteracao = NULL
+WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
+
+UPDATE public.categoria SET usuario_alteracao = NULL
 WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 DELETE FROM backoffice.usuario_perfil

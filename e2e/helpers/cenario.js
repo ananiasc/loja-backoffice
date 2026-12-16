@@ -6,6 +6,7 @@ const banco = require('./banco');
 const CODIGOS = [
   'INICIO_VISUALIZAR', 'APARENCIA_ALTERAR',
   'PRODUTO_VISUALIZAR', 'PRODUTO_INCLUIR', 'PRODUTO_ALTERAR', 'PRODUTO_EXCLUIR',
+  'CATEGORIA_VISUALIZAR', 'CATEGORIA_INCLUIR', 'CATEGORIA_ALTERAR', 'CATEGORIA_EXCLUIR',
   'USUARIO_VISUALIZAR', 'USUARIO_INCLUIR', 'USUARIO_ALTERAR', 'USUARIO_EXCLUIR',
   'PERFIL_VISUALIZAR', 'PERFIL_INCLUIR', 'PERFIL_ALTERAR', 'PERFIL_EXCLUIR',
   'SESSAO_VISUALIZAR', 'SESSAO_ENCERRAR', 'MONITORAMENTO_VISUALIZAR',
@@ -108,6 +109,21 @@ function categoria() {
   return { id: id(criada), nome };
 }
 
+function inativarCategoria(alvo) {
+  banco.consultar(`update public.categoria set ativo = false, versao = versao + 1
+    where id = ${id(alvo.id)} and nome like ${PADROES_DE_TESTE['e2e %']}`);
+}
+
+function categoriaNoBanco(nome) {
+  const linha = banco.consultar(`select c.slug || '|' || c.ativo from public.categoria c
+    where c.nome = ${texto(nome)} and c.nome like ${PADROES_DE_TESTE['e2e %']}`);
+  if (!linha) {
+    return null;
+  }
+  const [slug, ativo] = linha.split('|');
+  return { slug, ativo: ativo === 'true' };
+}
+
 function produtoChamado(nome, categoriaDoProduto, estoque = 10) {
   const criado = banco.consultar(`insert into public.produto (nome, descricao, preco, estoque, ativo, categoria_id)
     select ${texto(nome)}, 'Produto criado pelo e2e', 49.90, ${Number(estoque)}, true, c.id
@@ -164,6 +180,8 @@ module.exports = {
   tornarAdministrador,
   usuarioNoBanco,
   categoria,
+  inativarCategoria,
+  categoriaNoBanco,
   produtoChamado,
   produtoNoBanco,
   imagemDoProduto,

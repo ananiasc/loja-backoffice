@@ -31,7 +31,7 @@
               <p:selectOneMenu id="categoria" value="#{produtosBean.form.categoriaId}" autoWidth="false"
                                styleClass="w-full">
                 <f:selectItem itemLabel="Selecione" noSelectionOption="true"/>
-                <f:selectItems value="#{produtosBean.categorias}" var="categoria" itemValue="#{categoria.id}"
+                <f:selectItems value="#{produtosBean.categoriasAtivas}" var="categoria" itemValue="#{categoria.id}"
                                itemLabel="#{categoria.nome}"/>
               </p:selectOneMenu>
               <p:message for="categoria"/>

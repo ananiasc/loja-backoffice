@@ -170,6 +170,30 @@ class ProdutoServiceTest {
     }
 
     @Test
+    void categoriaInativaERecusadaNaInclusaoENaAlteracao() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR, CodigoPermissao.PRODUTO_ALTERAR);
+        bermudas.setAtivo(false);
+        ProdutoForm inclusao = formValido();
+        inclusao.setCategoriaId(bermudas.getId());
+
+        assertThatThrownBy(() -> servico.incluir(inclusao)).isInstanceOf(NegocioException.class)
+                .hasMessage("Categoria inativa. Escolha outra.");
+        verify(produtos, never()).saveAndFlush(any(Produto.class));
+
+        Produto naInativa = cadastrado(bermudas);
+        ProdutoForm semTrocar = servico.paraAlterar(naInativa.getId());
+        semTrocar.setNome("Outro nome");
+        assertThatThrownBy(() -> servico.alterar(semTrocar)).isInstanceOf(NegocioException.class)
+                .hasMessage("Categoria inativa. Escolha outra.");
+        verify(produtos, never()).flush();
+
+        ProdutoForm trocando = servico.paraAlterar(naInativa.getId());
+        trocando.setCategoriaId(camisetas.getId());
+        servico.alterar(trocando);
+        assertThat(naInativa.getCategoria()).isSameAs(camisetas);
+    }
+
+    @Test
     void alteraOsCamposDoProdutoDoBanco() {
         entrarCom(CodigoPermissao.PRODUTO_ALTERAR);
         Produto existente = cadastrado(camisetas);
@@ -247,7 +271,8 @@ class ProdutoServiceTest {
         assertThatThrownBy(() -> servico.buscaPaginada(new ProdutoFiltroDTO()))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.detalhar(existente.getId())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> servico.categorias()).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.categoriasDoFiltro()).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.categoriasAtivas()).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test

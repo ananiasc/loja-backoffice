@@ -49,6 +49,8 @@ public class ProdutosBean implements Serializable {
     @Getter
     private List<OpcaoCategoria> categorias = List.of();
     @Getter
+    private List<OpcaoCategoria> categoriasAtivas = List.of();
+    @Getter
     private ProdutoResumo selecionado;
     @Getter
     private ProdutoForm form;
@@ -58,7 +60,8 @@ public class ProdutosBean implements Serializable {
     @PostConstruct
     public void inicializar() {
         filtro = new ProdutoFiltroDTO();
-        categorias = servico.categorias();
+        categorias = servico.categoriasDoFiltro();
+        categoriasAtivas = servico.categoriasAtivas();
         pesquisar();
     }
 
@@ -86,6 +89,7 @@ public class ProdutosBean implements Serializable {
         form = null;
         previaDaImagem = null;
         form = servico.paraIncluir();
+        categoriasAtivas = servico.categoriasAtivas();
     }
 
     public void alterar(ProdutoListaDTO linha) {
@@ -93,6 +97,7 @@ public class ProdutosBean implements Serializable {
         previaDaImagem = null;
         try {
             form = servico.paraAlterar(linha.getId());
+            categoriasAtivas = servico.categoriasAtivas();
             previaDaImagem = servico.imagem(form.getNomeDaImagem()).orElse(null);
         } catch (NegocioException e) {
             UtilMensagens.mensagemError(e.getMessage());

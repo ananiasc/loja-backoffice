@@ -1,5 +1,6 @@
 package br.com.ananias.lojabackoffice.repository;
 
+import br.com.ananias.lojabackoffice.dto.QuantidadeDeProdutosDTO;
 import br.com.ananias.lojabackoffice.model.Produto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpecificationExecutor<Produto> {
@@ -28,6 +31,18 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
     Optional<Produto> buscarComCategoria(@Param("id") Long id);
 
     boolean existsByImagemUrlEndingWith(String sufixo);
+
+    boolean existsByCategoriaId(Long categoriaId);
+
+    long countByCategoriaId(Long categoriaId);
+
+    @Query("""
+            select new br.com.ananias.lojabackoffice.dto.QuantidadeDeProdutosDTO(p.categoria.id, count(p))
+            from Produto p
+            where p.categoria.id in :categorias
+            group by p.categoria.id
+            """)
+    List<QuantidadeDeProdutosDTO> contarPorCategoria(@Param("categorias") Collection<Long> categorias);
 
     @Query(value = """
             select exists (select 1 from public.secao_produto sp where sp.produto_id = :id)

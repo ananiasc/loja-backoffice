@@ -352,3 +352,16 @@ h1 {
   padding: 0;
   background: transparent;
 }
+
+.app-picklist {
+  margin-bottom: 0.75rem;
+}
+
+.app-picklist .ui-picklist-list-wrapper {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.app-picklist .ui-picklist-list {
+  height: 18rem;
+}

@@ -1,4 +1,4 @@
--- Apaga os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
+-- Apaga as seções da página inicial (título com prefixo "e2e ") com seus itens, os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
 BEGIN;
 
 CREATE TEMP TABLE e2e_usuario ON COMMIT DROP AS
@@ -9,6 +9,9 @@ SELECT id FROM backoffice.perfil WHERE nome LIKE 'e2e %';
 
 CREATE TEMP TABLE e2e_produto ON COMMIT DROP AS
 SELECT id FROM public.produto WHERE nome LIKE 'e2e %';
+
+CREATE TEMP TABLE e2e_secao ON COMMIT DROP AS
+SELECT id FROM public.secao WHERE titulo LIKE 'e2e %' AND slug LIKE 'e2e-%';
 
 DO $$
 BEGIN
@@ -32,12 +35,23 @@ BEGIN
         RAISE EXCEPTION 'Há categoria fora do prefixo "e2e " incluída por usuário de teste; limpe-a à mão antes.';
     END IF;
     IF EXISTS (
-        SELECT 1 FROM public.secao_produto sp WHERE sp.produto_id IN (SELECT id FROM e2e_produto)
+        SELECT 1 FROM public.secao s
+        WHERE s.usuario_inclusao IN (SELECT id FROM e2e_usuario) AND s.id NOT IN (SELECT id FROM e2e_secao)
     ) THEN
-        RAISE EXCEPTION 'Há produto e2e em seção da página inicial; limpe-o à mão antes.';
+        RAISE EXCEPTION 'Há seção fora do prefixo "e2e " incluída por usuário de teste; limpe-a à mão antes.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM public.secao_produto sp
+        WHERE sp.produto_id IN (SELECT id FROM e2e_produto) AND sp.secao_id NOT IN (SELECT id FROM e2e_secao)
+    ) THEN
+        RAISE EXCEPTION 'Há produto e2e em seção da página inicial fora do prefixo "e2e "; limpe-o à mão antes.';
     END IF;
 END
 $$;
+
+DELETE FROM public.secao_produto WHERE secao_id IN (SELECT id FROM e2e_secao);
+
+DELETE FROM public.secao WHERE id IN (SELECT id FROM e2e_secao);
 
 DELETE FROM public.produto WHERE id IN (SELECT id FROM e2e_produto);
 
@@ -50,6 +64,9 @@ UPDATE public.produto SET usuario_alteracao = NULL
 WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 UPDATE public.categoria SET usuario_alteracao = NULL
+WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
+
+UPDATE public.secao SET usuario_alteracao = NULL
 WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 DELETE FROM backoffice.usuario_perfil

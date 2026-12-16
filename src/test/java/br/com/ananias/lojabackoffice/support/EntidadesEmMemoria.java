@@ -1,10 +1,12 @@
 package br.com.ananias.lojabackoffice.support;
 
+import br.com.ananias.lojabackoffice.enums.TipoSecao;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Permissao;
 import br.com.ananias.lojabackoffice.model.Produto;
+import br.com.ananias.lojabackoffice.model.Secao;
 import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.security.Autoridades;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
@@ -77,6 +79,15 @@ public final class EntidadesEmMemoria {
         produto.setPreco(new BigDecimal("100.00"));
         produto.setEstoque(10);
         return comIdEVersao(produto);
+    }
+
+    public static Secao secao(String titulo, TipoSecao tipo) {
+        Secao secao = new Secao();
+        secao.setTitulo(titulo);
+        secao.setSlug(titulo.toLowerCase());
+        secao.setTipo(tipo);
+        secao.setOrdem(1);
+        return comIdEVersao(secao);
     }
 
     public static <T> T comIdEVersao(T entidade) {

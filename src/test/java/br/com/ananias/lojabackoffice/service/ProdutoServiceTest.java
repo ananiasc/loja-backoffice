@@ -241,10 +241,11 @@ class ProdutoServiceTest {
         entrarCom(CodigoPermissao.PRODUTO_EXCLUIR);
         Produto emSecao = cadastrado(camisetas);
         Produto livre = cadastrado(camisetas);
-        when(produtos.estaEmSecao(emSecao.getId())).thenReturn(true);
+        when(produtos.secoesDoProduto(emSecao.getId())).thenReturn(Optional.of("Novidades"));
+        when(produtos.secoesDoProduto(livre.getId())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servico.excluir(emSecao.getId())).isInstanceOf(NegocioException.class)
-                .hasMessageContaining("Inative");
+                .hasMessage("Este produto está na seção Novidades. Retire-o da seção ou inative-o.");
         verify(produtos, never()).delete(emSecao);
 
         servico.excluir(livre.getId());

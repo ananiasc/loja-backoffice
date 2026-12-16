@@ -1,0 +1,113 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/templatePaginaBackoffice.xhtml">
+  <ui:define name="titulo">Seções da página inicial</ui:define>
+  <ui:define name="conteudo">
+    <h:form id="lista">
+      <p:card styleClass="mb-3">
+        <h5 class="mt-0">Parâmetros de Pesquisa</h5>
+        <div class="formgrid grid">
+          <div class="field col-12 sm:col-4 md:col-3">
+            <p:outputLabel for="titulo" value="Título"/>
+            <p:inputText id="titulo" value="#{secoesBean.filtro.titulo}" maxlength="120"
+                         placeholder="Preencha o título da seção" styleClass="w-full"/>
+          </div>
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="tipo" value="Tipo"/>
+            <p:selectOneMenu id="tipo" value="#{secoesBean.filtro.tipo}" autoWidth="false" styleClass="w-full">
+              <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+              <f:selectItems value="#{secoesBean.tipos}" var="tipo" itemValue="#{tipo}"
+                             itemLabel="#{tipo.descricao}"/>
+            </p:selectOneMenu>
+          </div>
+          <div class="field col-12 sm:col-4 md:col-2">
+            <p:outputLabel for="situacao" value="Situação"/>
+            <p:selectOneMenu id="situacao" value="#{secoesBean.filtro.situacao}" autoWidth="false"
+                             styleClass="w-full">
+              <f:selectItem itemValue="ATIVOS" itemLabel="Ativas"/>
+              <f:selectItem itemValue="INATIVOS" itemLabel="Inativas"/>
+              <f:selectItem itemValue="TODOS" itemLabel="Todas"/>
+            </p:selectOneMenu>
+          </div>
+          <div class="col-12">
+            <div class="flex justify-content-end flex-wrap gap-2">
+              <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                               action="#{secoesBean.limpar}" process="@this" update="@form"
+                               oncomplete="PF('tabelaSecoes').getPaginator().setPage(0)"/>
+              <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search"
+                               action="#{secoesBean.pesquisar}" process="titulo tipo situacao @this"
+                               update="@form" oncomplete="PF('tabelaSecoes').getPaginator().setPage(0)"/>
+            </div>
+          </div>
+        </div>
+      </p:card>
+
+      <p:card>
+        <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="m-0">Seções Cadastradas</h5>
+          <p:commandButton id="novo" value="Cadastrar" icon="pi pi-plus" action="#{secoesBean.novo}"
+                           process="@this" update=":cadastroSecaoModal" resetValues="true"
+                           oncomplete="if (!args.validationFailed) { PF('abasCadastroSecao').select(0); PF('cadastroSecaoModal').show(); }"
+                           rendered="#{secoesBean.podeIncluir}"/>
+        </div>
+
+        <p:dataTable id="tabela" widgetVar="tabelaSecoes" value="#{secoesBean.secoes}" var="secao"
+                     rowKey="#{secao.id}" lazy="true" paginator="true" rows="10" paginatorPosition="bottom"
+                     rowsPerPageTemplate="10,20,30,40,50"
+                     paginatorTemplate="{CurrentPageReport}  {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                     currentPageReportTemplate="Exibindo de {startRecord} a {endRecord} no total de {totalRecords} registros - Página: {currentPage}/{totalPages}"
+                     emptyMessage="Nenhuma seção encontrada">
+          <p:column headerText="Ordem" sortBy="#{secao.ordem}" style="width: 7rem">
+            <h:outputText value="#{secao.ordem}"/>
+          </p:column>
+          <p:column headerText="Título" sortBy="#{secao.titulo}">
+            <h:outputText value="#{secao.titulo}"/>
+          </p:column>
+          <p:column headerText="Slug" sortBy="#{secao.slug}">
+            <h:outputText value="#{secao.slug}"/>
+          </p:column>
+          <p:column headerText="Tipo" style="width: 9rem">
+            <h:outputText value="#{secao.tipo.descricao}"/>
+          </p:column>
+          <p:column headerText="Produtos" style="width: 8rem">
+            <h:outputText value="#{secao.quantidadeDeProdutos}" rendered="#{secao.deProdutos}"/>
+            <h:outputText value="—" rendered="#{not secao.deProdutos}"/>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{secao.ativa ? 'Ativa' : 'Inativa'}" severity="#{secao.ativa ? 'success' : 'danger'}"/>
+          </p:column>
+          <p:column headerText="Ações" style="width: 8rem; text-align: center">
+            <p:menuButton id="acoes" value="Ações">
+              <p:menuitem id="visualizar" value="Visualizar" icon="pi pi-eye"
+                          action="#{secoesBean.visualizar(secao)}"
+                          process="@this" update=":visualizarSecaoModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) { PF('abasVisualizarSecao').select(0); PF('visualizarSecaoModal').show(); }"/>
+              <p:menuitem id="alterar" value="Alterar" icon="pi pi-file-edit"
+                          action="#{secoesBean.alterar(secao)}"
+                          process="@this" update=":cadastroSecaoModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) { PF('abasCadastroSecao').select(0); PF('cadastroSecaoModal').show(); }"
+                          rendered="#{secoesBean.podeAlterar}"/>
+              <p:menuitem id="excluir" value="Excluir" icon="pi pi-trash" styleClass="ui-button-danger"
+                          action="#{secoesBean.excluir(secao)}" process="@this" update="tabela"
+                          rendered="#{secoesBean.podeExcluir}">
+                <p:confirm header="Excluir seção" message="#{secoesBean.avisoDeExclusao(secao)}"
+                           icon="pi pi-exclamation-triangle"/>
+              </p:menuitem>
+            </p:menuButton>
+          </p:column>
+        </p:dataTable>
+      </p:card>
+
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+        <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+      </p:confirmDialog>
+    </h:form>
+
+    <ui:include src="/fragmentos/secao/visualizarSecaoModal.xhtml"/>
+    <ui:include src="/fragmentos/secao/cadastroSecaoModal.xhtml"/>
+  </ui:define>
+</ui:composition>

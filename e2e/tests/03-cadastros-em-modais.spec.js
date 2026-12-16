@@ -301,6 +301,21 @@ test.describe.serial('Cadastros em modais', () => {
     expect(await doProduto(), 'a exclusão apaga a imagem').toEqual([]);
   });
 
+  test('produto em seção não é excluído e a mensagem diz em qual seção está', async ({ page }) => {
+    const produto = cenario.produtoChamado(cenario.unico('e2e em secao '), cenario.categoria());
+    const secao = cenario.secaoComProdutos(produto);
+    await abrir(page, '/app/produtos.xhtml');
+    await porId(page, 'lista:nome').fill(produto.nome);
+    await clicar(page, 'lista:pesquisar');
+    await expect(linhas(page)).toHaveCount(1);
+    await abrirAcoes(page, 'lista:tabela:0:excluir');
+    await porId(page, 'lista:tabela:0:excluir').click();
+    await confirmar(page);
+    await esperarAjax(page);
+    await expect(growl(page)).toContainText(`Este produto está na seção ${secao.titulo}. Retire-o da seção ou inative-o.`);
+    expect(cenario.produtoNoBanco(produto.nome)).not.toBeNull();
+  });
+
   test('pesquisar volta para a primeira página', async ({ page }) => {
     const marca = cenario.unico('e2e.pag');
     const perfil = cenario.perfil('INICIO_VISUALIZAR');

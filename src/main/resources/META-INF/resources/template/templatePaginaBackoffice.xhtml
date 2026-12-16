@@ -47,13 +47,17 @@
           <p:menuitem value="Início" icon="pi pi-home" outcome="/app/inicio"
                       styleClass="#{view.viewId eq '/app/inicio.xhtml' ? 'app-ativo' : ''}"/>
         </p:submenu>
-        <p:submenu label="Cadastros" rendered="#{acesso.pagina('PRODUTOS') or acesso.pagina('CATEGORIAS')}">
+        <p:submenu label="Cadastros"
+                   rendered="#{acesso.pagina('PRODUTOS') or acesso.pagina('CATEGORIAS') or acesso.pagina('SECOES')}">
           <p:menuitem value="Produtos" icon="pi pi-tags" outcome="/app/produtos"
                       rendered="#{acesso.pagina('PRODUTOS')}"
                       styleClass="#{view.viewId eq '/app/produtos.xhtml' ? 'app-ativo' : ''}"/>
           <p:menuitem value="Categorias" icon="pi pi-sitemap" outcome="/app/categorias"
                       rendered="#{acesso.pagina('CATEGORIAS')}"
                       styleClass="#{view.viewId eq '/app/categorias.xhtml' ? 'app-ativo' : ''}"/>
+          <p:menuitem value="Seções" icon="pi pi-th-large" outcome="/app/secoes"
+                      rendered="#{acesso.pagina('SECOES')}"
+                      styleClass="#{view.viewId eq '/app/secoes.xhtml' ? 'app-ativo' : ''}"/>
         </p:submenu>
         <p:submenu label="Acesso"
                    rendered="#{acesso.pagina('USUARIOS') or acesso.pagina('PERFIS') or acesso.pagina('USUARIOS_LOGADOS')}">

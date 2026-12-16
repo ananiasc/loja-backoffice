@@ -7,6 +7,7 @@ const CODIGOS = [
   'INICIO_VISUALIZAR', 'APARENCIA_ALTERAR',
   'PRODUTO_VISUALIZAR', 'PRODUTO_INCLUIR', 'PRODUTO_ALTERAR', 'PRODUTO_EXCLUIR',
   'CATEGORIA_VISUALIZAR', 'CATEGORIA_INCLUIR', 'CATEGORIA_ALTERAR', 'CATEGORIA_EXCLUIR',
+  'SECAO_VISUALIZAR', 'SECAO_INCLUIR', 'SECAO_ALTERAR', 'SECAO_EXCLUIR',
   'USUARIO_VISUALIZAR', 'USUARIO_INCLUIR', 'USUARIO_ALTERAR', 'USUARIO_EXCLUIR',
   'PERFIL_VISUALIZAR', 'PERFIL_INCLUIR', 'PERFIL_ALTERAR', 'PERFIL_EXCLUIR',
   'SESSAO_VISUALIZAR', 'SESSAO_ENCERRAR', 'MONITORAMENTO_VISUALIZAR',
@@ -124,6 +125,36 @@ function categoriaNoBanco(nome) {
   return { slug, ativo: ativo === 'true' };
 }
 
+function secaoComProdutos(...produtos) {
+  const titulo = unico('e2e secao ');
+  const slug = titulo.replace(/ /g, '-');
+  const criada = id(banco.consultar(`insert into public.secao (slug, titulo, tipo, ordem, ativa)
+    values (${texto(slug)}, ${texto(titulo)}, 'PRODUTOS', 900, true) returning id`));
+  produtos.forEach((produto, indice) => {
+    banco.consultar(`insert into public.secao_produto (secao_id, produto_id, ordem)
+      select ${criada}, p.id, ${indice + 1} from public.produto p
+      where p.id = ${id(produto.id)} and ${doTeste('e2e %', 'p.nome')}`);
+  });
+  return { id: criada, titulo, slug };
+}
+
+function secaoNoBanco(titulo) {
+  const [encontrada] = banco.consultarJson(`select s.slug, s.tipo, s.ordem, s.ativa,
+      s.usuario_inclusao is not null as "incluidaNoBackoffice",
+      coalesce((select json_agg(p.nome order by sp.ordem) from public.secao_produto sp
+        join public.produto p on p.id = sp.produto_id where sp.secao_id = s.id), '[]'::json) as produtos,
+      coalesce((select json_agg(sp.ordem order by sp.ordem) from public.secao_produto sp
+        where sp.secao_id = s.id), '[]'::json) as ordens
+    from public.secao s
+    where s.titulo = ${texto(titulo)} and ${doTeste('e2e %', 's.titulo')}`);
+  return encontrada || null;
+}
+
+function secoesDosProdutos(...produtos) {
+  const ids = produtos.map((produto) => id(produto.id)).join(',');
+  return Number(banco.consultar(`select count(*) from public.secao_produto sp where sp.produto_id in (${ids})`));
+}
+
 function temaDoUsuario(alvo) {
   const linha = banco.consultar(`select coalesce(u.tema, '') || '|' || u.versao || '|' || coalesce(u.data_alteracao::text, '')
     from backoffice.usuario u where u.login = ${texto(alvo.login)} and u.login like ${PADROES_DE_TESTE['e2e.%']}`);
@@ -146,6 +177,10 @@ function produtoNoBanco(nome) {
     from public.produto p join public.categoria c on c.id = p.categoria_id
     where p.nome = ${texto(nome)}`);
   return encontrado || null;
+}
+
+function inativarProduto(alvo) {
+  banco.consultar(`update public.produto set ativo = false, versao = versao + 1 where id = ${id(alvo.id)} and ${doTeste('e2e %', 'nome')}`);
 }
 
 function mudarProdutoPorOutraPessoa(alvo) {
@@ -190,10 +225,14 @@ module.exports = {
   inativarCategoria,
   categoriaNoBanco,
   temaDoUsuario,
+  secaoComProdutos,
+  secaoNoBanco,
+  secoesDosProdutos,
   produtoChamado,
   produtoNoBanco,
   imagemDoProduto,
   mudarProdutoPorOutraPessoa,
+  inativarProduto,
   perfilNoBanco,
   SENHA: ambiente.admin.senha,
 };

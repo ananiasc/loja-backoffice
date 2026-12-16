@@ -1,0 +1,62 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="visualizarSecaoModal"/>
+    <ui:param name="titulo" value="Seção"/>
+    <ui:param name="largura" value="44rem"/>
+    <h:panelGroup layout="block" rendered="#{not empty secoesBean.selecionada}">
+      <p:tabView id="abas" widgetVar="abasVisualizarSecao" styleClass="app-abas">
+        <p:tab id="abaDados" title="Dados">
+          <dl class="app-detalhes">
+            <dt>Título</dt>
+            <dd><h:outputText id="titulo" value="#{secoesBean.selecionada.titulo}"/></dd>
+            <dt>Slug</dt>
+            <dd><h:outputText id="slug" value="#{secoesBean.selecionada.slug}"/></dd>
+            <dt>Tipo</dt>
+            <dd><h:outputText id="tipo" value="#{secoesBean.selecionada.tipo.descricao}"/></dd>
+            <dt>Ordem</dt>
+            <dd><h:outputText id="ordem" value="#{secoesBean.selecionada.ordem}"/></dd>
+            <dt>Situação</dt>
+            <dd>
+              <p:tag id="situacao" value="#{secoesBean.selecionada.ativa ? 'Ativa' : 'Inativa'}"
+                     severity="#{secoesBean.selecionada.ativa ? 'success' : 'danger'}"/>
+            </dd>
+            <dt>Incluída em</dt>
+            <dd>
+              <h:outputText value="#{secoesBean.selecionada.dataInclusao}">
+                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+              </h:outputText>
+            </dd>
+            <dt>Alterada em</dt>
+            <dd>
+              <h:outputText value="#{secoesBean.selecionada.dataAlteracao}">
+                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+              </h:outputText>
+            </dd>
+          </dl>
+        </p:tab>
+        <p:tab id="abaProdutos" title="Produtos" rendered="#{secoesBean.selecionada.deProdutos}">
+          <p:dataTable id="produtos" value="#{secoesBean.selecionada.produtos}" var="produto"
+                       rowIndexVar="posicao" emptyMessage="Nenhum produto nesta seção">
+            <p:column headerText="#" style="width: 4rem">
+              <h:outputText value="#{posicao + 1}"/>
+            </p:column>
+            <p:column headerText="Produto">
+              <h:outputText value="#{produto.nome}"/>
+            </p:column>
+            <p:column headerText="Categoria">
+              <h:outputText value="#{produto.categoria}"/>
+            </p:column>
+            <p:column headerText="Situação" style="width: 8rem">
+              <p:tag value="#{produto.disponivel ? 'Ativo' : 'Inativo'}"
+                     severity="#{produto.disponivel ? 'success' : 'danger'}"/>
+            </p:column>
+          </p:dataTable>
+        </p:tab>
+      </p:tabView>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

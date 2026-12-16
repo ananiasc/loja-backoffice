@@ -1,5 +1,6 @@
 package br.com.ananias.lojabackoffice.repository;
 
+import br.com.ananias.lojabackoffice.dto.ProdutoDaSecaoDTO;
 import br.com.ananias.lojabackoffice.dto.QuantidadeDeProdutosDTO;
 import br.com.ananias.lojabackoffice.model.Produto;
 import org.springframework.data.domain.Page;
@@ -45,9 +46,30 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
     List<QuantidadeDeProdutosDTO> contarPorCategoria(@Param("categorias") Collection<Long> categorias);
 
     @Query(value = """
-            select exists (select 1 from public.secao_produto sp where sp.produto_id = :id)
+            select string_agg(s.titulo, ', ' order by s.ordem, s.id)
+            from public.secao_produto sp
+            join public.secao s on s.id = sp.secao_id
+            where sp.produto_id = :id
             """, nativeQuery = true)
-    boolean estaEmSecao(@Param("id") Long id);
+    Optional<String> secoesDoProduto(@Param("id") Long id);
+
+    @Query("""
+            select p
+            from Produto p
+            join fetch p.categoria
+            where p.id in :ids
+            """)
+    List<Produto> buscarComCategoria(@Param("ids") Collection<Long> ids);
+
+    @Query("""
+            select new br.com.ananias.lojabackoffice.dto.ProdutoDaSecaoDTO(p, c)
+            from Produto p
+            join p.categoria c
+            where (p.ativo = true and c.ativo = true)
+               or p.id in (select i.produto.id from SecaoProduto i where i.secao.id = :secao)
+            order by p.nome, p.id
+            """)
+    List<ProdutoDaSecaoDTO> listarParaSecao(@Param("secao") Long secao);
 
     @Query("""
             select coalesce(sum(p.estoque), 0)

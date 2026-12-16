@@ -1,0 +1,71 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="cadastroSecaoModal"/>
+    <ui:param name="titulo" value="#{secoesBean.tituloDoCadastro}"/>
+    <ui:param name="bean" value="#{secoesBean}"/>
+    <ui:param name="acao" value="salvar"/>
+    <ui:param name="atualizar" value=":lista:tabela"/>
+    <ui:param name="largura" value="64rem"/>
+    <h:panelGroup layout="block" rendered="#{not empty secoesBean.form}">
+      <p:tabView id="abas" widgetVar="abasCadastroSecao" styleClass="app-abas">
+        <p:tab id="abaDados" title="Dados">
+          <div class="formgrid grid">
+            <div class="field col-12">
+              <p:outputLabel for="titulo" value="Título"/>
+              <p:inputText id="titulo" value="#{secoesBean.form.titulo}" maxlength="120" styleClass="w-full"/>
+              <p:message for="titulo"/>
+            </div>
+            <div class="field col-12 md:col-4">
+              <p:outputLabel for="tipo" value="Tipo"/>
+              <p:selectOneMenu id="tipo" value="#{secoesBean.form.tipo}" autoWidth="false" styleClass="w-full"
+                               disabled="#{not secoesBean.form.inclusao}">
+                <f:selectItems value="#{secoesBean.tipos}" var="tipo" itemValue="#{tipo}"
+                               itemLabel="#{tipo.descricao}"/>
+                <p:ajax event="change" process="@this titulo ordem ativa produtos"
+                        update=":cadastroSecaoModalForm:abas"/>
+              </p:selectOneMenu>
+              <p:message for="tipo"/>
+            </div>
+            <div class="field col-12 md:col-4">
+              <p:outputLabel for="ordem" value="Ordem"/>
+              <p:inputNumber id="ordem" value="#{secoesBean.form.ordem}" decimalPlaces="0" minValue="1"
+                             maxValue="9999" thousandSeparator="" styleClass="w-full" inputStyleClass="w-full"/>
+              <p:message for="ordem"/>
+            </div>
+            <div class="field col-12 md:col-4 flex align-items-end">
+              <p:selectBooleanCheckbox id="ativa" value="#{secoesBean.form.ativa}" itemLabel="Ativa"
+                                       styleClass="mb-2"/>
+            </div>
+          </div>
+          <h:outputText value="O endereço (slug) é gerado a partir do título na inclusão. O slug e o tipo não mudam depois."
+                        styleClass="app-ajuda"/>
+        </p:tab>
+        <p:tab id="abaProdutos" title="Produtos" rendered="#{secoesBean.form.deProdutos}">
+          <p:pickList id="produtos" value="#{secoesBean.produtos}" var="produto" itemValue="#{produto}"
+                      itemLabel="#{secoesBean.produto(produto).rotulo}" showSourceControls="false"
+                      showTargetControls="true" showSourceFilter="true" filterMatchMode="contains"
+                      responsive="true" styleClass="app-picklist">
+            <f:converter converterId="jakarta.faces.Long"/>
+            <f:facet name="sourceCaption">Produtos disponíveis</f:facet>
+            <f:facet name="targetCaption">Na seção, em ordem</f:facet>
+            <p:column>
+              <div class="flex flex-column">
+                <h:outputText value="#{secoesBean.produto(produto).nome}"/>
+                <small class="app-ajuda">#{secoesBean.produto(produto).categoria}</small>
+              </div>
+            </p:column>
+            <p:column style="width: 5.5rem; text-align: right">
+              <p:tag value="Inativo" severity="danger" rendered="#{not secoesBean.produto(produto).disponivel}"/>
+            </p:column>
+          </p:pickList>
+          <h:outputText value="A ordem da lista da direita é a ordem no site. Produto inativo (ou de categoria inativa) continua na seção até ser retirado, mas o site não o mostra."
+                        styleClass="app-ajuda"/>
+        </p:tab>
+      </p:tabView>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

@@ -85,10 +85,7 @@ public class CategoriaService {
         conferir(form);
         String nome = form.getNome().strip();
         exigirNomeLivre(nome, null);
-        String slug = slug(nome);
-        if (slug.length() > TAMANHO_MAXIMO_DO_SLUG) {
-            slug = slug.substring(0, TAMANHO_MAXIMO_DO_SLUG).replaceAll("-+$", "");
-        }
+        String slug = slugLimitado(nome);
         if (slug.isEmpty()) {
             throw new NegocioException("O nome precisa ter ao menos uma letra ou número.");
         }
@@ -126,6 +123,14 @@ public class CategoriaService {
         categorias.flush();
     }
 
+    public static String slugLimitado(String texto) {
+        String slug = slug(texto);
+        if (slug.length() > TAMANHO_MAXIMO_DO_SLUG) {
+            return slug.substring(0, TAMANHO_MAXIMO_DO_SLUG).replaceAll("-+$", "");
+        }
+        return slug;
+    }
+
     public static String slug(String texto) {
         String semAcento = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         return semAcento.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
@@ -142,7 +147,7 @@ public class CategoriaService {
             return Map.of();
         }
         return produtos.contarPorCategoria(ids).stream()
-                .collect(Collectors.toMap(QuantidadeDeProdutosDTO::getCategoriaId,
+                .collect(Collectors.toMap(QuantidadeDeProdutosDTO::getId,
                         QuantidadeDeProdutosDTO::getQuantidade));
     }
 

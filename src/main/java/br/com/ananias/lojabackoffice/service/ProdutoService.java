@@ -167,9 +167,9 @@ public class ProdutoService {
     public void excluir(Long id) {
         acesso.exigir(CodigoPermissao.PRODUTO_EXCLUIR);
         Produto produto = encontrar(id);
-        if (produtos.estaEmSecao(produto.getId())) {
-            throw new NegocioException("Este produto está em uma seção da página inicial. Inative-o em vez de excluir.");
-        }
+        produtos.secoesDoProduto(produto.getId()).ifPresent(secoes -> {
+            throw new NegocioException("Este produto está na seção " + secoes + ". Retire-o da seção ou inative-o.");
+        });
         String imagem = ImagemService.nomeDe(produto.getImagemUrl());
         produtos.delete(produto);
         produtos.flush();

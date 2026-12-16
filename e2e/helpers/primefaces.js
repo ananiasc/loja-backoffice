@@ -12,7 +12,24 @@ function porId(page, id) {
   return page.locator(`[id="${id}"]`);
 }
 
+const ACAO_DA_LINHA = /^(.+:tabela:\d+):(visualizar|alterar|excluir|encerrar)$/;
+
 async function clicar(page, id) {
+  await porId(page, id).click();
+  await esperarAjax(page);
+}
+
+async function abrirAcoes(page, id) {
+  const acao = ACAO_DA_LINHA.exec(id);
+  if (!acao) {
+    throw new Error(`${id} não é uma ação de linha da tabela`);
+  }
+  await porId(page, `${acao[1]}:acoes_button`).click();
+  await expect(porId(page, id)).toBeVisible();
+}
+
+async function clicarNaAcao(page, id) {
+  await abrirAcoes(page, id);
   await porId(page, id).click();
   await esperarAjax(page);
 }
@@ -37,4 +54,4 @@ async function confirmar(page) {
   await dialogo.locator('.ui-confirmdialog-yes').click();
 }
 
-module.exports = { esperarAjax, porId, clicar, abrir, linkDoMenu, growl, confirmar };
+module.exports = { esperarAjax, porId, clicar, abrirAcoes, clicarNaAcao, ACAO_DA_LINHA, abrir, linkDoMenu, growl, confirmar };

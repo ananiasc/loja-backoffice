@@ -10,6 +10,10 @@ const OBRIGATORIAS = [
   'E2E_DB_NOME',
   'E2E_DB_USUARIO',
   'E2E_DB_SENHA',
+  'E2E_IMAGENS_ENDPOINT',
+  'E2E_IMAGENS_BUCKET',
+  'E2E_IMAGENS_CHAVE_ACESSO',
+  'E2E_IMAGENS_CHAVE_SECRETA',
 ];
 
 const faltando = OBRIGATORIAS.filter((nome) => !process.env[nome]);
@@ -29,5 +33,11 @@ module.exports = {
     nome: process.env.E2E_DB_NOME,
     usuario: process.env.E2E_DB_USUARIO,
     senha: process.env.E2E_DB_SENHA,
+  },
+  imagens: {
+    endpoint: process.env.E2E_IMAGENS_ENDPOINT.replace(/\/$/, ''),
+    bucket: process.env.E2E_IMAGENS_BUCKET,
+    chaveAcesso: process.env.E2E_IMAGENS_CHAVE_ACESSO,
+    chaveSecreta: process.env.E2E_IMAGENS_CHAVE_SECRETA,
   },
 };

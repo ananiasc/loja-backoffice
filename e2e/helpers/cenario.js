@@ -125,6 +125,11 @@ function produtoNoBanco(nome) {
   return encontrado || null;
 }
 
+function imagemDoProduto(nome) {
+  const url = banco.consultar(`select coalesce(imagem_url, '') from public.produto where nome = ${texto(nome)}`);
+  return url.substring(url.lastIndexOf('/') + 1);
+}
+
 function usuarioNoBanco(login) {
   const [encontrado] = banco.consultarJson(`select u.nome, u.ativo,
       coalesce(bool_and(p.administrador), false) as administrador
@@ -157,6 +162,7 @@ module.exports = {
   categoria,
   produtoChamado,
   produtoNoBanco,
+  imagemDoProduto,
   perfilNoBanco,
   SENHA: ambiente.admin.senha,
 };

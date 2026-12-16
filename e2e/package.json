@@ -9,6 +9,7 @@
     "relatorio": "playwright show-report relatorio/html"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "3.1191.0",
     "@playwright/test": "1.65.2",
     "dotenv": "16.4.7"
   }

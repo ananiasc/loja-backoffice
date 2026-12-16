@@ -5,6 +5,7 @@ import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoResumo;
+import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.lazy.ProdutoLazyDataModel;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -17,9 +18,13 @@ import jakarta.faces.application.FacesMessage;
 import jakarta.faces.view.ViewScoped;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.primefaces.event.FileUploadEvent;
+import org.primefaces.model.DefaultStreamedContent;
+import org.primefaces.model.StreamedContent;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
+import java.io.ByteArrayInputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
@@ -47,6 +52,8 @@ public class ProdutosBean implements Serializable {
     private ProdutoResumo selecionado;
     @Getter
     private ProdutoForm form;
+    private byte[] imagemDoSelecionado;
+    private byte[] previaDaImagem;
 
     @PostConstruct
     public void inicializar() {
@@ -65,8 +72,10 @@ public class ProdutosBean implements Serializable {
 
     public void visualizar(ProdutoListaDTO linha) {
         selecionado = null;
+        imagemDoSelecionado = null;
         try {
             selecionado = servico.detalhar(linha.getId());
+            imagemDoSelecionado = servico.imagem(selecionado.getNomeDaImagem()).orElse(null);
         } catch (NegocioException e) {
             UtilMensagens.mensagemError(e.getMessage());
             FacesUtil.validationFailed();
@@ -75,13 +84,16 @@ public class ProdutosBean implements Serializable {
 
     public void novo() {
         form = null;
+        previaDaImagem = null;
         form = servico.paraIncluir();
     }
 
     public void alterar(ProdutoListaDTO linha) {
         form = null;
+        previaDaImagem = null;
         try {
             form = servico.paraAlterar(linha.getId());
+            previaDaImagem = servico.imagem(form.getNomeDaImagem()).orElse(null);
         } catch (NegocioException e) {
             UtilMensagens.mensagemError(e.getMessage());
             FacesUtil.validationFailed();
@@ -95,6 +107,7 @@ public class ProdutosBean implements Serializable {
         try {
             gravar();
             form = null;
+            previaDaImagem = null;
         } catch (NegocioException e) {
             UtilMensagens.mensagemComponenteEspecifico(UtilMensagens.COMPONENTE_DO_MODAL, e.getMessage(),
                     FacesMessage.SEVERITY_ERROR);
@@ -104,6 +117,53 @@ public class ProdutosBean implements Serializable {
                     FacesMessage.SEVERITY_ERROR);
             FacesUtil.validationFailed();
         }
+    }
+
+    public void aoAnexarImagem(FileUploadEvent event) {
+        if (form == null) {
+            return;
+        }
+        try {
+            servico.anexarImagem(form, event.getFile().getContent());
+            previaDaImagem = form.getImagemNova().conteudo();
+            UtilMensagens.mensagemInfo("Nova imagem carregada no rascunho. Ela será enviada ao salvar.");
+        } catch (NegocioException e) {
+            UtilMensagens.mensagemError(e.getMessage());
+        }
+    }
+
+    public StreamedContent getPreviaDaImagem() {
+        return criarStream(previaDaImagem);
+    }
+
+    public StreamedContent getImagemDoSelecionado() {
+        return criarStream(imagemDoSelecionado);
+    }
+
+    public boolean isTemPrevia() {
+        return previaDaImagem != null;
+    }
+
+    public boolean isTemImagemNoSelecionado() {
+        return imagemDoSelecionado != null;
+    }
+
+    public boolean isImagemNovaNoRascunho() {
+        return form != null && form.getImagemNova() != null;
+    }
+
+    public int getLimiteImagem() {
+        return TipoArquivoEnum.TAMANHO_MAXIMO_IMAGEM;
+    }
+
+    private StreamedContent criarStream(byte[] arquivo) {
+        if (arquivo == null) {
+            return new DefaultStreamedContent();
+        }
+        return DefaultStreamedContent.builder()
+                .stream(() -> new ByteArrayInputStream(arquivo))
+                .contentType(TipoArquivoEnum.contentTypeDe(arquivo))
+                .build();
     }
 
     public void excluir(ProdutoListaDTO linha) {

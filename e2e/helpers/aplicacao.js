@@ -127,6 +127,10 @@ function ambienteDaAplicacao() {
     LOJA_BO_ADMIN_LOGIN: ambiente.admin.login,
     LOJA_BO_ADMIN_SENHA: ambiente.admin.senha,
     LOJA_BO_COOKIE_SEGURO: 'false',
+    LOJA_IMAGENS_ENDPOINT: ambiente.imagens.endpoint,
+    LOJA_IMAGENS_BUCKET: ambiente.imagens.bucket,
+    LOJA_IMAGENS_CHAVE_ACESSO: ambiente.imagens.chaveAcesso,
+    LOJA_IMAGENS_CHAVE_SECRETA: ambiente.imagens.chaveSecreta,
   };
 }
 

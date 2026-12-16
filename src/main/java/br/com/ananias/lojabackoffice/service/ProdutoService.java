@@ -1,5 +1,6 @@
 package br.com.ananias.lojabackoffice.service;
 
+import br.com.ananias.lojabackoffice.dto.ArquivoHigienizado;
 import br.com.ananias.lojabackoffice.dto.BaseLazyFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.EstoqueBaixoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.OpcaoCategoria;
@@ -7,6 +8,7 @@ import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoResumo;
+import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -27,9 +29,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -40,11 +46,17 @@ public class ProdutoService {
 
     private static final String NAO_ENCONTRADO = "Produto não encontrado.";
     private static final String CONFLITO = "Este produto foi alterado por outra pessoa. Abra-o de novo para continuar.";
+    private static final String CARACTERES_DO_SUFIXO = "abcdefghijklmnopqrstuvwxyz0123456789";
+    private static final int TAMANHO_DO_SUFIXO = 8;
+    private static final int TAMANHO_MAXIMO_DO_SLUG = 150;
+    private static final SecureRandom SORTEIO = new SecureRandom();
 
     private final ProdutoRepository produtos;
     private final CategoriaRepository categorias;
     private final Acesso acesso;
     private final Validator validator;
+    private final ArquivoService arquivos;
+    private final ImagemService imagens;
 
     @Transactional(readOnly = true)
     public Page<ProdutoListaDTO> buscaPaginada(ProdutoFiltroDTO filtro) {
@@ -109,7 +121,19 @@ public class ProdutoService {
         form.setPrecoOriginal(produto.getPrecoOriginal());
         form.setEstoque(produto.getEstoque());
         form.setAtivo(produto.isAtivo());
+        form.setNomeDaImagem(ImagemService.nomeDe(produto.getImagemUrl()));
         return form;
+    }
+
+    public void anexarImagem(ProdutoForm form, byte[] conteudo) {
+        exigirGravacao(form);
+        form.setImagemNova(arquivos.higienizar(conteudo, TipoArquivoEnum.IMAGENS_DE_PRODUTO));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<byte[]> imagem(String nome) {
+        acesso.exigir(CodigoPermissao.PRODUTO_VISUALIZAR);
+        return imagens.buscar(nome);
     }
 
     public Long incluir(ProdutoForm form) {
@@ -117,6 +141,7 @@ public class ProdutoService {
         conferir(form);
         Produto produto = new Produto();
         preencher(produto, form);
+        enviarImagemNova(produto, form);
         return produtos.saveAndFlush(produto).getId();
     }
 
@@ -128,6 +153,7 @@ public class ProdutoService {
         }
         conferir(form);
         preencher(produto, form);
+        enviarImagemNova(produto, form);
         produtos.flush();
     }
 
@@ -152,6 +178,43 @@ public class ProdutoService {
         produto.setPrecoOriginal(form.getPrecoOriginal());
         produto.setEstoque(form.getEstoque());
         produto.setAtivo(form.isAtivo());
+    }
+
+    private void exigirGravacao(ProdutoForm form) {
+        if (form.isInclusao()) {
+            acesso.exigir(CodigoPermissao.PRODUTO_INCLUIR);
+            return;
+        }
+        acesso.exigir(CodigoPermissao.PRODUTO_ALTERAR);
+    }
+
+    private void enviarImagemNova(Produto produto, ProdutoForm form) {
+        ArquivoHigienizado nova = form.getImagemNova();
+        if (nova == null) {
+            return;
+        }
+        String nome = slug(produto.getNome()) + "-" + sufixo() + "." + nova.tipo().getExtensao();
+        produto.setImagemUrl(imagens.enviar(nome, nova));
+    }
+
+    private static String slug(String nome) {
+        String semAcento = Normalizer.normalize(nome, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        String slug = semAcento.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        if (slug.length() > TAMANHO_MAXIMO_DO_SLUG) {
+            slug = slug.substring(0, TAMANHO_MAXIMO_DO_SLUG).replaceAll("-+$", "");
+        }
+        if (slug.isEmpty()) {
+            return "produto";
+        }
+        return slug;
+    }
+
+    private static String sufixo() {
+        StringBuilder sufixo = new StringBuilder(TAMANHO_DO_SUFIXO);
+        for (int posicao = 0; posicao < TAMANHO_DO_SUFIXO; posicao++) {
+            sufixo.append(CARACTERES_DO_SUFIXO.charAt(SORTEIO.nextInt(CARACTERES_DO_SUFIXO.length())));
+        }
+        return sufixo.toString();
     }
 
     private static void exigirPrecoOriginalMaior(ProdutoForm form) {

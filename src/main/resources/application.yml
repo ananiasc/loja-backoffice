@@ -13,6 +13,10 @@ spring:
       hibernate:
         default_schema: backoffice
         default_batch_fetch_size: 50
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   web:
     resources:
       add-mappings: false
@@ -55,6 +59,11 @@ management:
       roles: MONITORAMENTO_VISUALIZAR
 
 loja-bo:
+  imagens:
+    endpoint: ${LOJA_IMAGENS_ENDPOINT}
+    bucket: ${LOJA_IMAGENS_BUCKET}
+    chave-acesso: ${LOJA_IMAGENS_CHAVE_ACESSO}
+    chave-secreta: ${LOJA_IMAGENS_CHAVE_SECRETA}
   administrador:
     login: ${LOJA_BO_ADMIN_LOGIN:}
     senha: ${LOJA_BO_ADMIN_SENHA:}

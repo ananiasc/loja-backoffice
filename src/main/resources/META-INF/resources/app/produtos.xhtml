@@ -6,42 +6,59 @@
                 template="/template/templatePaginaBackoffice.xhtml">
   <ui:define name="titulo">Produtos</ui:define>
   <ui:define name="conteudo">
-    <p:card>
-      <h:form id="lista">
-        <div class="app-filtros">
-          <div class="campo">
+    <h:form id="lista">
+      <p:card styleClass="mb-3">
+        <h5 class="mt-0">Parâmetros de Pesquisa</h5>
+        <div class="formgrid grid">
+          <div class="field col-12 sm:col-4 md:col-2">
             <p:outputLabel for="nome" value="Nome"/>
-            <p:inputText id="nome" value="#{produtosBean.filtro.nome}" maxlength="120"/>
+            <p:inputText id="nome" value="#{produtosBean.filtro.nome}" maxlength="120"
+                         placeholder="Preencha o nome do produto" styleClass="w-full"/>
           </div>
-          <div class="campo">
+          <div class="field col-12 sm:col-4 md:col-2">
             <p:outputLabel for="categoria" value="Categoria"/>
-            <p:selectOneMenu id="categoria" value="#{produtosBean.filtro.categoriaId}">
+            <p:selectOneMenu id="categoria" value="#{produtosBean.filtro.categoriaId}" autoWidth="false" styleClass="w-full">
               <f:selectItem itemLabel="Todas" noSelectionOption="true"/>
               <f:selectItems value="#{produtosBean.categorias}" var="categoria" itemValue="#{categoria.id}"
                              itemLabel="#{categoria.nome}"/>
             </p:selectOneMenu>
           </div>
-          <div class="campo">
+          <div class="field col-12 sm:col-4 md:col-2">
             <p:outputLabel for="situacao" value="Situação"/>
-            <p:selectOneMenu id="situacao" value="#{produtosBean.filtro.situacao}">
+            <p:selectOneMenu id="situacao" value="#{produtosBean.filtro.situacao}" autoWidth="false" styleClass="w-full">
               <f:selectItem itemValue="ATIVOS" itemLabel="Ativos"/>
               <f:selectItem itemValue="INATIVOS" itemLabel="Inativos"/>
               <f:selectItem itemValue="TODOS" itemLabel="Todos"/>
             </p:selectOneMenu>
           </div>
-          <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
-                           action="#{produtosBean.limpar}" process="@this" update="@form"
-                           oncomplete="PF('tabelaProdutos').getPaginator().setPage(0)"/>
-          <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search" action="#{produtosBean.pesquisar}"
-                           process="@form" update="@form" oncomplete="PF('tabelaProdutos').getPaginator().setPage(0)"/>
-          <p:commandButton id="novo" value="Novo produto" icon="pi pi-plus" action="#{produtosBean.novo}"
+          <div class="col-12">
+            <div class="flex justify-content-end flex-wrap gap-2">
+              <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                               action="#{produtosBean.limpar}" process="@this" update="@form"
+                               oncomplete="PF('tabelaProdutos').getPaginator().setPage(0)"/>
+              <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search"
+                               action="#{produtosBean.pesquisar}" process="nome categoria situacao @this"
+                               update="@form" oncomplete="PF('tabelaProdutos').getPaginator().setPage(0)"/>
+            </div>
+          </div>
+        </div>
+      </p:card>
+
+      <p:card>
+        <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="m-0">Produtos Cadastrados</h5>
+          <p:commandButton id="novo" value="Cadastrar" icon="pi pi-plus" action="#{produtosBean.novo}"
                            process="@this" update=":cadastroProdutoModal" resetValues="true"
-                           oncomplete="if (!args.validationFailed) PF('cadastroProdutoModal').show()"
+                           oncomplete="if (!args.validationFailed) { PF('abasCadastroProduto').select(0); PF('cadastroProdutoModal').show(); }"
                            rendered="#{produtosBean.podeIncluir}"/>
         </div>
 
-        <p:dataTable id="tabela" widgetVar="tabelaProdutos" value="#{produtosBean.produtos}" var="produto" rowKey="#{produto.id}"
-                     lazy="true" paginator="true" rows="10" emptyMessage="Nenhum produto encontrado">
+        <p:dataTable id="tabela" widgetVar="tabelaProdutos" value="#{produtosBean.produtos}" var="produto"
+                     rowKey="#{produto.id}" lazy="true" paginator="true" rows="10" paginatorPosition="bottom"
+                     rowsPerPageTemplate="10,20,30,40,50"
+                     paginatorTemplate="{CurrentPageReport}  {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                     currentPageReportTemplate="Exibindo de {startRecord} a {endRecord} no total de {totalRecords} registros - Página: {currentPage}/{totalPages}"
+                     emptyMessage="Nenhum produto encontrado">
           <p:column headerText="Nome" sortBy="#{produto.nome}">
             <h:outputText value="#{produto.nome}"/>
           </p:column>
@@ -59,34 +76,33 @@
           <p:column headerText="Situação" style="width: 8rem">
             <p:tag value="#{produto.ativo ? 'Ativo' : 'Inativo'}" severity="#{produto.ativo ? 'success' : 'danger'}"/>
           </p:column>
-          <p:column headerText="Ações" style="width: 10rem">
-            <div class="app-acoes">
-              <p:commandButton id="visualizar" icon="pi pi-eye" title="Visualizar" styleClass="ui-button-outlined"
-                               action="#{produtosBean.visualizar(produto)}"
-                               process="@this" update=":visualizarProdutoModal" resetValues="true"
-                               oncomplete="if (!args.validationFailed) PF('visualizarProdutoModal').show()"/>
-              <p:commandButton id="alterar" icon="pi pi-pencil" title="Alterar"
-                               action="#{produtosBean.alterar(produto)}"
-                               process="@this" update=":cadastroProdutoModal" resetValues="true"
-                               oncomplete="if (!args.validationFailed) PF('cadastroProdutoModal').show()"
-                               rendered="#{produtosBean.podeAlterar}"/>
-              <p:commandButton id="excluir" icon="pi pi-trash" title="Excluir"
-                               styleClass="ui-button-danger ui-button-outlined"
-                               action="#{produtosBean.excluir(produto)}" process="@this" update="tabela"
-                               rendered="#{produtosBean.podeExcluir}">
+          <p:column headerText="Ações" style="width: 8rem; text-align: center">
+            <p:menuButton id="acoes" value="Ações">
+              <p:menuitem id="visualizar" value="Visualizar" icon="pi pi-eye"
+                          action="#{produtosBean.visualizar(produto)}"
+                          process="@this" update=":visualizarProdutoModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) { PF('abasVisualizarProduto').select(0); PF('visualizarProdutoModal').show(); }"/>
+              <p:menuitem id="alterar" value="Alterar" icon="pi pi-file-edit"
+                          action="#{produtosBean.alterar(produto)}"
+                          process="@this" update=":cadastroProdutoModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) { PF('abasCadastroProduto').select(0); PF('cadastroProdutoModal').show(); }"
+                          rendered="#{produtosBean.podeAlterar}"/>
+              <p:menuitem id="excluir" value="Excluir" icon="pi pi-trash" styleClass="ui-button-danger"
+                          action="#{produtosBean.excluir(produto)}" process="@this" update="tabela"
+                          rendered="#{produtosBean.podeExcluir}">
                 <p:confirm header="Excluir produto" message="Deseja excluir #{produto.nome}?"
                            icon="pi pi-exclamation-triangle"/>
-              </p:commandButton>
-            </div>
+              </p:menuitem>
+            </p:menuButton>
           </p:column>
         </p:dataTable>
+      </p:card>
 
-        <p:confirmDialog global="true" responsive="true">
-          <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
-          <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
-        </p:confirmDialog>
-      </h:form>
-    </p:card>
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+        <p:commandButton value="Sim, excluir" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+      </p:confirmDialog>
+    </h:form>
 
     <ui:include src="/fragmentos/produto/visualizarProdutoModal.xhtml"/>
     <ui:include src="/fragmentos/produto/cadastroProdutoModal.xhtml"/>

@@ -41,6 +41,13 @@ tabelas criadas aqui, com `ddl-auto: validate`.
 | `LOJA_BO_ADMIN_LOGIN` | login do primeiro administrador |
 | `LOJA_BO_ADMIN_SENHA` | senha do primeiro administrador (mínimo de 8 caracteres, com letra e número) |
 | `LOJA_BO_COOKIE_SEGURO` | `true` (padrão) marca o cookie da sessão como `Secure`; use `false` só localmente, sem HTTPS |
+| `LOJA_IMAGENS_ENDPOINT` | endereço do RustFS (S3) onde ficam as imagens dos produtos, o mesmo do backend |
+| `LOJA_IMAGENS_BUCKET` | bucket das imagens |
+| `LOJA_IMAGENS_CHAVE_ACESSO` / `LOJA_IMAGENS_CHAVE_SECRETA` | credenciais do RustFS |
+
+As imagens de produto (AVIF, WebP, PNG ou JPEG, até 5 MB, tipo conferido pelo conteúdo) vão ao bucket só ao salvar,
+com nome novo `<nome-do-produto-em-slug>-<8 caracteres>.<ext>`; a coluna `public.produto.imagem_url` guarda
+`<endpoint>/<bucket>/<nome>`, o formato que o backend lê. O arquivo anterior não é apagado.
 
 Nenhum segredo fica no `application.yml` nem no git. Arquivos `.env` estão no `.gitignore`.
 
@@ -149,7 +156,8 @@ tela se testa só com Playwright, na pasta `e2e/` da raiz do projeto.
 Ficam em `e2e/`, na raiz do projeto, ao lado de `src/` e do `pom.xml`: um projeto Node com `@playwright/test`, fora do
 Maven (`./mvnw verify` não roda E2E). A cada rodada o `global-setup` encerra o processo java que estiver na porta de
 `E2E_BASE_URL`, sobe a aplicação com `./mvnw spring-boot:run` nessa porta, apontando para o banco do `.env`, e limpa os
-usuários (`e2e.`), perfis, produtos e categorias (`e2e `) de teste; o `global-teardown` limpa de novo e derruba a aplicação.
+usuários (`e2e.`), perfis, produtos e categorias (`e2e `) de teste e as imagens `e2e-` do bucket; o `global-teardown`
+limpa de novo (banco e bucket), falha se sobrar imagem `e2e-` e derruba a aplicação.
 
 **Pré-requisitos:** Node 20 ou mais novo, `psql` no `PATH`, um PostgreSQL acessível e a porta de `E2E_BASE_URL` livre
 ou ocupada só por uma instância java do backoffice que possa ser encerrada.
@@ -161,6 +169,7 @@ ou ocupada só por uma instância java do backoffice que possa ser encerrada.
    | `E2E_BASE_URL` | endereço onde o e2e sobe a aplicação (ex.: `http://localhost:8090`) |
    | `E2E_ADMIN_LOGIN` / `E2E_ADMIN_SENHA` | administrador que já existe no banco (ou que a aplicação cria, se o banco estiver vazio); os usuários de teste recebem a mesma senha |
    | `E2E_DB_HOST`, `E2E_DB_PORT`, `E2E_DB_NOME`, `E2E_DB_USUARIO`, `E2E_DB_SENHA` | banco usado pela aplicação e pelos scripts de `e2e/sql/` |
+   | `E2E_IMAGENS_ENDPOINT`, `E2E_IMAGENS_BUCKET`, `E2E_IMAGENS_CHAVE_ACESSO`, `E2E_IMAGENS_CHAVE_SECRETA` | RustFS passado à aplicação como `LOJA_IMAGENS_*` e usado pelo e2e para apagar as imagens `e2e-` |
    | `E2E_APP_TIMEOUT_SEGUNDOS` | quanto esperar a aplicação subir (padrão 240) |
 
    O `.env.example` aponta para o banco local (`loja`, 5432). O e2e grava e apaga só usuários, perfis, produtos e
@@ -187,7 +196,9 @@ Os specs ficam em `e2e/tests/`, numerados:
   antigas, templates e fragmentos fechados pela URL, cabeçalhos de segurança, página de erro sem detalhes e monitoramento;
 - `03-cadastros-em-modais.spec.js`: modais de usuários, perfis e produtos (abrir, validar, incluir, salvar, conflito de
   versão, fechar por Esc, X e Cancelar/Fechar e reabrir com outro registro), o painel de perfis, a volta à primeira
-  página ao pesquisar e a recusa do servidor sem concessão sobre o usuário ou perfil;
+  página ao pesquisar e a recusa do servidor sem concessão sobre o usuário ou perfil; as ações das linhas abrem pelo menu
+  Ações; no produto, a aba Imagem recusa arquivo que não é imagem pelo conteúdo, mostra a prévia, só envia ao bucket ao
+  salvar, abre a aba com erro de validação e o visualizar mostra a imagem e o nome do arquivo, sem a URL;
 - `04-usuarios-logados.spec.js`: filtro, limpar e encerrar a sessão de outro usuário.
 
 Qualquer violação de CSP, erro de JavaScript, erro no console ou resposta 5xx faz o teste falhar (`helpers/fixtures.js`).

@@ -1,9 +1,12 @@
 package br.com.ananias.lojabackoffice.service;
 
+import br.com.ananias.lojabackoffice.config.ImagensProperties;
+import br.com.ananias.lojabackoffice.dto.ArquivoHigienizado;
 import br.com.ananias.lojabackoffice.dto.EstoqueBaixoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
+import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -26,8 +29,16 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,6 +53,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,14 +68,25 @@ class ProdutoServiceTest {
     @Mock
     private CategoriaRepository categorias;
 
+    @Mock
+    private S3Client s3;
+
     private final Categoria camisetas = categoria("Camisetas");
     private final Categoria bermudas = categoria("Bermudas");
     private ProdutoService servico;
 
     @BeforeEach
     void montar() {
+        ImagensProperties propriedades = new ImagensProperties();
+        propriedades.setEndpoint(URI.create("http://armazenamento:9000/"));
+        propriedades.setBucket("loja-imagens");
+        propriedades.setChaveAcesso("acesso");
+        propriedades.setChaveSecreta("secreta");
         servico = new ProdutoService(produtos, categorias, new Acesso(),
-                Validation.buildDefaultValidatorFactory().getValidator());
+                Validation.buildDefaultValidatorFactory().getValidator(), new ArquivoService(),
+                new ImagemService(s3, propriedades));
+        when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenReturn(PutObjectResponse.builder().build());
         when(categorias.findById(camisetas.getId())).thenReturn(Optional.of(camisetas));
         when(categorias.findById(bermudas.getId())).thenReturn(Optional.of(bermudas));
         when(produtos.saveAndFlush(any(Produto.class))).thenAnswer(chamada -> chamada.getArgument(0));
@@ -238,6 +262,166 @@ class ProdutoServiceTest {
         ProdutoFiltroDTO filtroInvalido = new ProdutoFiltroDTO();
         filtroInvalido.setNome("a\u0000b");
         assertThatThrownBy(() -> servico.buscaPaginada(filtroInvalido)).isInstanceOf(NegocioException.class);
+    }
+
+    @Test
+    void tipoDeImagemEDetectadoPeloConteudoENaoPeloNome() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR);
+        List<byte[]> recusados = List.of(
+                "GIF89a-imagem-animada".getBytes(StandardCharsets.US_ASCII),
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><script/></svg>".getBytes(StandardCharsets.UTF_8),
+                "texto qualquer renomeado para foto.png".getBytes(StandardCharsets.UTF_8),
+                new byte[0]);
+
+        for (byte[] conteudo : recusados) {
+            ProdutoForm form = formValido();
+            assertThatThrownBy(() -> servico.anexarImagem(form, conteudo)).isInstanceOf(NegocioException.class);
+            assertThat(form.getImagemNova()).isNull();
+        }
+
+        assertThat(tipoAnexado(png())).isEqualTo(TipoArquivoEnum.PNG);
+        assertThat(tipoAnexado(jpeg())).isEqualTo(TipoArquivoEnum.JPEG);
+        assertThat(tipoAnexado(webp())).isEqualTo(TipoArquivoEnum.WEBP);
+        assertThat(tipoAnexado(avif())).isEqualTo(TipoArquivoEnum.AVIF);
+        verifyNoInteractions(s3);
+    }
+
+    @Test
+    void imagemAcimaDeCincoMegaEhRecusada() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR);
+        ProdutoForm form = formValido();
+        byte[] noLimite = Arrays.copyOf(png(), TipoArquivoEnum.TAMANHO_MAXIMO_IMAGEM);
+        byte[] acima = Arrays.copyOf(png(), TipoArquivoEnum.TAMANHO_MAXIMO_IMAGEM + 1);
+
+        assertThatThrownBy(() -> servico.anexarImagem(form, acima)).isInstanceOf(NegocioException.class)
+                .hasMessageContaining("5 MB");
+        assertThat(form.getImagemNova()).isNull();
+
+        servico.anexarImagem(form, noLimite);
+        assertThat(form.getImagemNova().conteudo()).hasSize(TipoArquivoEnum.TAMANHO_MAXIMO_IMAGEM);
+    }
+
+    @Test
+    void imagemSoVaiAoArmazenamentoAoSalvarComNomeNovoNoPadraoDoBackend() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR);
+        ProdutoForm form = formValido();
+        form.setNome("  Camisa Ação & Ñandu / 2026  ");
+        servico.anexarImagem(form, png());
+        verifyNoInteractions(s3);
+
+        servico.incluir(form);
+        ProdutoForm outro = formValido();
+        outro.setNome("Camisa Ação & Ñandu / 2026");
+        servico.anexarImagem(outro, avif());
+        servico.incluir(outro);
+
+        ArgumentCaptor<PutObjectRequest> enviados = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3, times(2)).putObject(enviados.capture(), any(RequestBody.class));
+        PutObjectRequest primeiro = enviados.getAllValues().get(0);
+        PutObjectRequest segundo = enviados.getAllValues().get(1);
+        assertThat(primeiro.bucket()).isEqualTo("loja-imagens");
+        assertThat(primeiro.key()).matches("camisa-acao-nandu-2026-[a-z0-9]{8}\\.png")
+                .matches(ImagemService.NOME_VALIDO);
+        assertThat(primeiro.contentType()).isEqualTo("image/png");
+        assertThat(segundo.key()).matches("camisa-acao-nandu-2026-[a-z0-9]{8}\\.avif")
+                .isNotEqualTo(primeiro.key());
+        assertThat(segundo.contentType()).isEqualTo("image/avif");
+
+        ArgumentCaptor<Produto> gravados = ArgumentCaptor.forClass(Produto.class);
+        verify(produtos, times(2)).saveAndFlush(gravados.capture());
+        assertThat(gravados.getAllValues().get(0).getImagemUrl())
+                .isEqualTo("http://armazenamento:9000/loja-imagens/" + primeiro.key());
+    }
+
+    @Test
+    void alteracaoTrocaAImagemSemReaproveitarONomeAntigo() {
+        entrarCom(CodigoPermissao.PRODUTO_ALTERAR);
+        Produto existente = cadastrado(camisetas);
+        existente.setImagemUrl("http://armazenamento:9000/loja-imagens/camiseta.avif");
+        ProdutoForm form = servico.paraAlterar(existente.getId());
+        assertThat(form.getNomeDaImagem()).isEqualTo("camiseta.avif");
+
+        servico.alterar(form);
+        verifyNoInteractions(s3);
+        assertThat(existente.getImagemUrl()).endsWith("/camiseta.avif");
+
+        servico.anexarImagem(form, webp());
+        servico.alterar(form);
+
+        ArgumentCaptor<PutObjectRequest> enviado = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3).putObject(enviado.capture(), any(RequestBody.class));
+        assertThat(enviado.getValue().key()).endsWith(".webp").isNotEqualTo("camiseta.avif");
+        assertThat(existente.getImagemUrl()).endsWith("/" + enviado.getValue().key());
+    }
+
+    @Test
+    void falhaDoArmazenamentoNaoSalvaOProduto() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR, CodigoPermissao.PRODUTO_ALTERAR);
+        when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenThrow(S3Exception.builder().message("fora do ar").build());
+        ProdutoForm inclusao = formValido();
+        servico.anexarImagem(inclusao, png());
+
+        assertThatThrownBy(() -> servico.incluir(inclusao)).isInstanceOf(NegocioException.class)
+                .hasMessageContaining("não foi salvo");
+        verify(produtos, never()).saveAndFlush(any(Produto.class));
+
+        Produto existente = cadastrado(camisetas);
+        ProdutoForm alteracao = servico.paraAlterar(existente.getId());
+        servico.anexarImagem(alteracao, png());
+
+        assertThatThrownBy(() -> servico.alterar(alteracao)).isInstanceOf(NegocioException.class);
+        assertThat(existente.getImagemUrl()).isNull();
+        verify(produtos, never()).flush();
+    }
+
+    @Test
+    void semPermissaoDeGravarNaoAnexaNemEnvia() {
+        entrarCom(CodigoPermissao.PRODUTO_VISUALIZAR, CodigoPermissao.PRODUTO_INCLUIR);
+        Produto existente = cadastrado(camisetas);
+        ProdutoForm alteracao = formValido();
+        alteracao.setId(existente.getId());
+        alteracao.setVersao(existente.getVersao());
+
+        assertThatThrownBy(() -> servico.anexarImagem(alteracao, png())).isInstanceOf(AccessDeniedException.class);
+        alteracao.setImagemNova(new ArquivoHigienizado(TipoArquivoEnum.PNG, png()));
+        assertThatThrownBy(() -> servico.alterar(alteracao)).isInstanceOf(AccessDeniedException.class);
+
+        entrarCom(CodigoPermissao.PRODUTO_VISUALIZAR, CodigoPermissao.PRODUTO_ALTERAR);
+        ProdutoForm inclusao = formValido();
+        assertThatThrownBy(() -> servico.anexarImagem(inclusao, png())).isInstanceOf(AccessDeniedException.class);
+        inclusao.setImagemNova(new ArquivoHigienizado(TipoArquivoEnum.PNG, png()));
+        assertThatThrownBy(() -> servico.incluir(inclusao)).isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(s3);
+        verify(produtos, never()).saveAndFlush(any(Produto.class));
+        assertThat(existente.getImagemUrl()).isNull();
+    }
+
+    private TipoArquivoEnum tipoAnexado(byte[] conteudo) {
+        ProdutoForm form = formValido();
+        servico.anexarImagem(form, conteudo);
+        return form.getImagemNova().tipo();
+    }
+
+    private static byte[] png() {
+        return comCauda(new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'});
+    }
+
+    private static byte[] jpeg() {
+        return comCauda(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0});
+    }
+
+    private static byte[] webp() {
+        return comCauda("RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static byte[] avif() {
+        return comCauda("\u0000\u0000\u0000\u001cftypavif".getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static byte[] comCauda(byte[] inicio) {
+        return Arrays.copyOf(inicio, inicio.length + 32);
     }
 
     private Produto cadastrado(Categoria categoria) {

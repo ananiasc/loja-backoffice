@@ -6,7 +6,8 @@
   <p:dialog id="#{nome}" widgetVar="#{nome}" header="#{titulo}" modal="true" responsive="true" resizable="false"
             draggable="false" closeOnEscape="true" width="#{empty largura ? '36rem' : largura}"
             styleClass="app-modal">
-    <h:form id="#{nome}Form" styleClass="app-formulario">
+    <h:form id="#{nome}Form" styleClass="app-formulario"
+            enctype="#{empty enctype ? 'application/x-www-form-urlencoded' : enctype}">
       <h:panelGroup id="corpo" layout="block" styleClass="app-modal-corpo">
         <p:messages id="mensagens" for="modal" forType="key" closable="true" rendered="#{not empty acao}"/>
         <ui:insert/>

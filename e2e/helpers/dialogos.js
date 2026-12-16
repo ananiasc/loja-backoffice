@@ -1,5 +1,5 @@
 const { expect } = require('@playwright/test');
-const { esperarAjax, porId, clicar } = require('./primefaces');
+const { esperarAjax, porId, clicar, clicarNaAcao, ACAO_DA_LINHA } = require('./primefaces');
 
 const FORMAS_DE_FECHAR = ['esc', 'x', 'botao', 'esc'];
 
@@ -13,7 +13,11 @@ async function pesquisar(page, texto) {
 }
 
 async function abrirModal(page, botao, modal) {
-  await clicar(page, botao);
+  if (ACAO_DA_LINHA.test(botao)) {
+    await clicarNaAcao(page, botao);
+  } else {
+    await clicar(page, botao);
+  }
   await expect(porId(page, modal)).toBeVisible();
 }
 

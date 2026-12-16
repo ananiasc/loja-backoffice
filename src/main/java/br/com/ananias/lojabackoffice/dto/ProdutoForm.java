@@ -51,6 +51,10 @@ public class ProdutoForm implements Serializable {
 
     private boolean ativo = true;
 
+    private String nomeDaImagem;
+
+    private ArquivoHigienizado imagemNova;
+
     public boolean isInclusao() {
         return id == null;
     }

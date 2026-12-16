@@ -1,13 +1,19 @@
 const { test, expect } = require('../helpers/fixtures');
+const path = require('path');
 const cenario = require('../helpers/cenario');
+const armazenamento = require('../helpers/armazenamento');
 const { entrar, sair } = require('../helpers/login');
-const { abrir, porId, clicar, growl, esperarAjax, confirmar } = require('../helpers/primefaces');
+const {
+  abrir, porId, clicar, growl, esperarAjax, confirmar, abrirAcoes,
+} = require('../helpers/primefaces');
 const { ACESSO_NEGADO } = require('../helpers/seguranca');
 const {
   FORMAS_DE_FECHAR, linhas, pesquisar, abrirModal, fechar, salvar,
 } = require('../helpers/dialogos');
 
 const LINHAS_DA_REABERTURA = [0, 1, 0, 1];
+const IMAGEM = path.join(__dirname, '..', 'fixtures', 'imagem-e2e.png');
+const TEXTO_COM_EXTENSAO_DE_IMAGEM = path.join(__dirname, '..', 'fixtures', 'texto-com-extensao-avif.avif');
 const ACOES_RECUSADAS = ['alterar', 'visualizar', 'excluir'];
 
 async function validacaoFicaDentroDoModal(page, modal, campo) {
@@ -33,7 +39,7 @@ async function reabreComOutroRegistro(page, { modal, campo, registros }) {
       await expect(porId(page, modal)).toContainText(registros[linha]);
     }
     await expect(porId(page, modal).locator('.ui-message-error')).toHaveCount(0);
-    await expect(porId(page, modal).locator('.ui-messages-error')).toHaveCount(0);
+    await expect(porId(page, modal).locator('.ui-messages-error').filter({ visible: true })).toHaveCount(0);
     await fechar(page, modal, FORMAS_DE_FECHAR[vez]);
   }
 }
@@ -55,6 +61,21 @@ async function escolherNoSelect(page, id, rotulo) {
   await expect(painel).toBeHidden();
 }
 
+async function abrirAba(page, modal, titulo) {
+  await porId(page, modal).locator('.ui-tabs-nav li', { hasText: titulo }).click();
+  await expect(porId(page, modal).locator('.ui-tabs-nav li.ui-state-active')).toHaveText(titulo);
+}
+
+async function anexar(page, arquivo) {
+  await porId(page, 'cadastroProdutoModalForm:abas:imagem_input').setInputFiles(arquivo);
+  await esperarAjax(page);
+}
+
+async function imagemCarregada(imagem) {
+  await expect(imagem).toBeVisible();
+  await expect.poll(() => imagem.evaluate((elemento) => elemento.complete && elemento.naturalWidth)).toBe(16);
+}
+
 async function trocarDeUsuario(page, usuario) {
   await sair(page);
   await entrar(page, { login: usuario.login, senha: cenario.SENHA });
@@ -64,6 +85,7 @@ async function acionarRecusado(page, acao) {
   await Promise.all([
     page.waitForURL(ACESSO_NEGADO),
     (async () => {
+      await abrirAcoes(page, `lista:tabela:0:${acao}`);
       await porId(page, `lista:tabela:0:${acao}`).click();
       if (acao === 'excluir') {
         await page.locator('.ui-confirm-dialog .ui-confirmdialog-yes').click();
@@ -148,31 +170,54 @@ test.describe.serial('Cadastros em modais', () => {
     await expect(linhas(page).first()).toContainText(categoria.nome);
     const registros = [`${marca}a`, `${marca}b`];
 
-    await validacaoFicaDentroDoModal(page, 'cadastroProdutoModal', 'nome');
-    await reabreComOutroRegistro(page, { modal: 'cadastroProdutoModal', campo: 'nome', registros });
+    await validacaoFicaDentroDoModal(page, 'cadastroProdutoModal', 'abas:nome');
+    await reabreComOutroRegistro(page, { modal: 'cadastroProdutoModal', campo: 'abas:nome', registros });
     await reabreComOutroRegistro(page, { modal: 'visualizarProdutoModal', registros });
 
     await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroProdutoModal');
-    await porId(page, 'cadastroProdutoModalForm:estoque_input').fill('7');
+    await porId(page, 'cadastroProdutoModalForm:abas:estoque_input').fill('7');
     await salvar(page, 'cadastroProdutoModal');
     expect(cenario.produtoNoBanco(`${marca}a`).estoque).toBe(7);
     expect(cenario.produtoNoBanco(`${marca}a`).alteradoNoBackoffice).toBe(true);
 
     const nome = `${marca}novo`;
     await abrirModal(page, 'lista:novo', 'cadastroProdutoModal');
-    await porId(page, 'cadastroProdutoModalForm:nome').fill(nome);
-    await porId(page, 'cadastroProdutoModalForm:descricao').fill('Incluído pela tela');
-    await escolherNoSelect(page, 'cadastroProdutoModalForm:categoria', categoria.nome);
-    await porId(page, 'cadastroProdutoModalForm:preco_input').fill('25');
-    await porId(page, 'cadastroProdutoModalForm:precoOriginal_input').fill('20');
-    await porId(page, 'cadastroProdutoModalForm:estoque_input').fill('3');
+    await porId(page, 'cadastroProdutoModalForm:abas:nome').fill(nome);
+    await porId(page, 'cadastroProdutoModalForm:abas:descricao').fill('Incluído pela tela');
+    await escolherNoSelect(page, 'cadastroProdutoModalForm:abas:categoria', categoria.nome);
+    await porId(page, 'cadastroProdutoModalForm:abas:preco_input').fill('25');
+    await porId(page, 'cadastroProdutoModalForm:abas:precoOriginal_input').fill('20');
+    await porId(page, 'cadastroProdutoModalForm:abas:estoque_input').fill('3');
     await clicar(page, 'cadastroProdutoModalForm:salvar');
     await expect(porId(page, 'cadastroProdutoModal')).toContainText('preço original deve ser maior');
     expect(cenario.produtoNoBanco(nome)).toBeNull();
 
-    await porId(page, 'cadastroProdutoModalForm:precoOriginal_input').fill('30');
+    await abrirAba(page, 'cadastroProdutoModal', 'Imagem');
+    await expect(porId(page, 'cadastroProdutoModalForm:abas:semImagem')).toContainText('Nenhuma imagem');
+    await anexar(page, TEXTO_COM_EXTENSAO_DE_IMAGEM);
+    await expect(growl(page)).toContainText('Tipo de arquivo não permitido');
+    await expect(porId(page, 'cadastroProdutoModalForm:abas:semImagem')).toBeVisible();
+    await anexar(page, IMAGEM);
+    await imagemCarregada(porId(page, 'cadastroProdutoModalForm:abas:previa'));
+    await expect(porId(page, 'cadastroProdutoModalForm:abas:imagemNova')).toBeVisible();
+    expect(await armazenamento.imagensDeTeste(), 'a imagem só vai ao bucket ao salvar').toEqual([]);
+
+    await abrirAba(page, 'cadastroProdutoModal', 'Dados');
+    await porId(page, 'cadastroProdutoModalForm:abas:nome').fill('');
+    await abrirAba(page, 'cadastroProdutoModal', 'Imagem');
+    await clicar(page, 'cadastroProdutoModalForm:salvar');
+    await expect(porId(page, 'cadastroProdutoModal')).toBeVisible();
+    await expect(porId(page, 'cadastroProdutoModal').locator('.ui-tabs-nav li.ui-state-active')).toHaveText('Dados');
+    await expect(porId(page, 'cadastroProdutoModalForm:abas:nome')).toBeVisible();
+    await expect(porId(page, 'cadastroProdutoModal').locator('.ui-message-error').first()).toBeVisible();
+    await porId(page, 'cadastroProdutoModalForm:abas:nome').fill(nome);
+
+    await porId(page, 'cadastroProdutoModalForm:abas:precoOriginal_input').fill('30');
     await salvar(page, 'cadastroProdutoModal');
     await expect(growl(page)).toContainText('Produto incluído');
+    const nomeDaImagem = cenario.imagemDoProduto(nome);
+    expect(nomeDaImagem).toMatch(/^e2e-prod-[a-z0-9]{8}novo-[a-z0-9]{8}\.png$/);
+    expect(await armazenamento.existe(nomeDaImagem)).toBe(true);
     await clicar(page, 'lista:pesquisar');
     await expect(porId(page, 'lista:tabela_data')).toContainText(nome);
     const incluido = cenario.produtoNoBanco(nome);
@@ -180,9 +225,30 @@ test.describe.serial('Cadastros em modais', () => {
     expect(incluido.estoque).toBe(3);
     expect(incluido.incluidoNoBackoffice).toBe(true);
 
+    await porId(page, 'lista:nome').fill(nome);
+    await clicar(page, 'lista:pesquisar');
+    await expect(linhas(page)).toHaveCount(1);
+    await abrirModal(page, 'lista:tabela:0:visualizar', 'visualizarProdutoModal');
+    await abrirAba(page, 'visualizarProdutoModal', 'Imagem');
+    await imagemCarregada(porId(page, 'visualizarProdutoModalForm:abas:imagem'));
+    await expect(porId(page, 'visualizarProdutoModalForm:abas:nomeDaImagem')).toHaveText(nomeDaImagem);
+    await expect(porId(page, 'visualizarProdutoModal')).not.toContainText('http');
+    await fechar(page, 'visualizarProdutoModal', 'x');
+
+    await abrirModal(page, 'lista:tabela:0:visualizar', 'visualizarProdutoModal');
+    await expect(porId(page, 'visualizarProdutoModal').locator('.ui-tabs-nav li.ui-state-active')).toHaveText('Dados');
+    await fechar(page, 'visualizarProdutoModal', 'esc');
+
+    await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroProdutoModal');
+    await abrirAba(page, 'cadastroProdutoModal', 'Imagem');
+    await imagemCarregada(porId(page, 'cadastroProdutoModalForm:abas:previa'));
+    await expect(porId(page, 'cadastroProdutoModalForm:abas:nomeDaImagem')).toHaveText(nomeDaImagem);
+    await fechar(page, 'cadastroProdutoModal', 'botao');
+
     await porId(page, 'lista:nome').fill(`${marca}b`);
     await clicar(page, 'lista:pesquisar');
     await expect(linhas(page)).toHaveCount(1);
+    await abrirAcoes(page, 'lista:tabela:0:excluir');
     await porId(page, 'lista:tabela:0:excluir').click();
     await confirmar(page);
     await esperarAjax(page);

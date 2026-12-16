@@ -55,7 +55,7 @@ public class Produto extends Auditado {
     private Integer estoque;
 
     @Size(max = 500)
-    @Column(name = "imagem_url", length = 500, insertable = false, updatable = false)
+    @Column(name = "imagem_url", length = 500)
     private String imagemUrl;
 
     @Column(nullable = false)
@@ -117,6 +117,10 @@ public class Produto extends Auditado {
 
     public String getImagemUrl() {
         return imagemUrl;
+    }
+
+    public void setImagemUrl(String imagemUrl) {
+        this.imagemUrl = imagemUrl;
     }
 
     public boolean isAtivo() {

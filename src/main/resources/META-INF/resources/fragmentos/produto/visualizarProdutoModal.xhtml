@@ -6,51 +6,67 @@
   <ui:decorate template="/template/templateModalBackoffice.xhtml">
     <ui:param name="nome" value="visualizarProdutoModal"/>
     <ui:param name="titulo" value="Produto"/>
-    <ui:param name="largura" value="44rem"/>
+    <ui:param name="largura" value="52rem"/>
     <h:panelGroup layout="block" rendered="#{not empty produtosBean.selecionado}">
-      <dl class="app-detalhes">
-        <dt>Nome</dt>
-        <dd><h:outputText id="nome" value="#{produtosBean.selecionado.nome}"/></dd>
-        <dt>Descrição</dt>
-        <dd><h:outputText id="descricao" value="#{produtosBean.selecionado.descricao}"/></dd>
-        <dt>Categoria</dt>
-        <dd><h:outputText id="categoria" value="#{produtosBean.selecionado.categoria}"/></dd>
-        <dt>Preço</dt>
-        <dd>
-          <h:outputText id="preco" value="#{produtosBean.selecionado.preco}">
-            <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
-          </h:outputText>
-        </dd>
-        <dt>Preço original</dt>
-        <dd>
-          <h:outputText id="precoOriginal" value="#{produtosBean.selecionado.precoOriginal}">
-            <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
-          </h:outputText>
-        </dd>
-        <dt>Estoque</dt>
-        <dd><h:outputText id="estoque" value="#{produtosBean.selecionado.estoque}"/></dd>
-        <dt>Situação</dt>
-        <dd>
-          <p:tag value="#{produtosBean.selecionado.ativo ? 'Ativo' : 'Inativo'}"
-                 severity="#{produtosBean.selecionado.ativo ? 'success' : 'danger'}"/>
-        </dd>
-        <dt>Nota</dt>
-        <dd><h:outputText id="nota" value="#{produtosBean.selecionado.nota}"/></dd>
-        <dt>Imagem</dt>
-        <dd><h:outputText id="imagemUrl" value="#{produtosBean.selecionado.imagemUrl}"/></dd>
-        <dt>Incluído em</dt>
-        <dd>
-          <h:outputText value="#{produtosBean.selecionado.dataInclusao}">
-            <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
-          </h:outputText>
-        </dd>
-        <dt>Alterado em</dt>
-        <dd>
-          <h:outputText value="#{produtosBean.selecionado.dataAlteracao}">
-            <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
-          </h:outputText>
-        </dd>
-      </dl>
+      <p:tabView id="abas" widgetVar="abasVisualizarProduto" styleClass="app-abas">
+        <p:tab id="abaDados" title="Dados">
+          <dl class="app-detalhes">
+            <dt>Nome</dt>
+            <dd><h:outputText id="nome" value="#{produtosBean.selecionado.nome}"/></dd>
+            <dt>Descrição</dt>
+            <dd><h:outputText id="descricao" value="#{produtosBean.selecionado.descricao}"/></dd>
+            <dt>Categoria</dt>
+            <dd><h:outputText id="categoria" value="#{produtosBean.selecionado.categoria}"/></dd>
+            <dt>Preço</dt>
+            <dd>
+              <h:outputText id="preco" value="#{produtosBean.selecionado.preco}">
+                <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
+              </h:outputText>
+            </dd>
+            <dt>Preço original</dt>
+            <dd>
+              <h:outputText id="precoOriginal" value="#{produtosBean.selecionado.precoOriginal}">
+                <f:convertNumber type="currency" currencyCode="BRL" locale="pt_BR"/>
+              </h:outputText>
+            </dd>
+            <dt>Estoque</dt>
+            <dd><h:outputText id="estoque" value="#{produtosBean.selecionado.estoque}"/></dd>
+            <dt>Situação</dt>
+            <dd>
+              <p:tag value="#{produtosBean.selecionado.ativo ? 'Ativo' : 'Inativo'}"
+                     severity="#{produtosBean.selecionado.ativo ? 'success' : 'danger'}"/>
+            </dd>
+            <dt>Nota</dt>
+            <dd><h:outputText id="nota" value="#{produtosBean.selecionado.nota}"/></dd>
+            <dt>Incluído em</dt>
+            <dd>
+              <h:outputText value="#{produtosBean.selecionado.dataInclusao}">
+                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+              </h:outputText>
+            </dd>
+            <dt>Alterado em</dt>
+            <dd>
+              <h:outputText value="#{produtosBean.selecionado.dataAlteracao}">
+                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+              </h:outputText>
+            </dd>
+          </dl>
+        </p:tab>
+        <p:tab id="abaImagem" title="Imagem">
+          <div class="flex flex-column align-items-center gap-2 p-3 border-round border-1 surface-border">
+            <p:graphicImage id="imagem" value="#{produtosBean.imagemDoSelecionado}" stream="false"
+                            rendered="#{produtosBean.temImagemNoSelecionado}" styleClass="app-imagem-produto"
+                            alt="Imagem do produto"/>
+            <h:panelGroup id="semImagem" layout="block" rendered="#{not produtosBean.temImagemNoSelecionado}"
+                          styleClass="flex flex-column align-items-center app-ajuda">
+              <i class="pi pi-image text-4xl mb-2"/>
+              <span>Nenhuma imagem</span>
+            </h:panelGroup>
+            <h:outputText id="nomeDaImagem" value="#{produtosBean.selecionado.nomeDaImagem}"
+                          rendered="#{not empty produtosBean.selecionado.nomeDaImagem}"/>
+          </div>
+        </p:tab>
+      </p:tabView>
     </h:panelGroup>
   </ui:decorate>
 </ui:composition>

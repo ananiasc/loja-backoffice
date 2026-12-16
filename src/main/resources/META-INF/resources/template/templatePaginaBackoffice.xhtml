@@ -62,6 +62,10 @@
                       rendered="#{acesso.pagina('ESTILOS')}"
                       styleClass="#{view.viewId eq '/app/estilos.xhtml' ? 'app-ativo' : ''}"/>
         </p:submenu>
+        <p:submenu label="Clientes" rendered="#{acesso.pagina('CLIENTES')}">
+          <p:menuitem value="Clientes" icon="pi pi-user" outcome="/app/clientes"
+                      styleClass="#{view.viewId eq '/app/clientes.xhtml' ? 'app-ativo' : ''}"/>
+        </p:submenu>
         <p:submenu label="Acesso"
                    rendered="#{acesso.pagina('USUARIOS') or acesso.pagina('PERFIS') or acesso.pagina('USUARIOS_LOGADOS')}">
           <p:menuitem value="Usuários" icon="pi pi-users" outcome="/app/usuarios"

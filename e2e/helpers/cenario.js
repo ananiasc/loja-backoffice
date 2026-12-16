@@ -9,12 +9,15 @@ const CODIGOS = [
   'CATEGORIA_VISUALIZAR', 'CATEGORIA_INCLUIR', 'CATEGORIA_ALTERAR', 'CATEGORIA_EXCLUIR',
   'SECAO_VISUALIZAR', 'SECAO_INCLUIR', 'SECAO_ALTERAR', 'SECAO_EXCLUIR',
   'ESTILO_VISUALIZAR', 'ESTILO_INCLUIR', 'ESTILO_ALTERAR', 'ESTILO_EXCLUIR',
+  'CLIENTE_VISUALIZAR', 'CLIENTE_BLOQUEAR',
   'USUARIO_VISUALIZAR', 'USUARIO_INCLUIR', 'USUARIO_ALTERAR', 'USUARIO_EXCLUIR',
   'PERFIL_VISUALIZAR', 'PERFIL_INCLUIR', 'PERFIL_ALTERAR', 'PERFIL_EXCLUIR',
   'SESSAO_VISUALIZAR', 'SESSAO_ENCERRAR', 'MONITORAMENTO_VISUALIZAR',
 ];
 
-const PADROES_DE_TESTE = { 'e2e.%': "'e2e.%'", 'e2e %': "'e2e %'" };
+const PADROES_DE_TESTE = { 'e2e.%': "'e2e.%'", 'e2e %': "'e2e %'", 'e2e.%@teste.invalid': "'e2e.%@teste.invalid'" };
+
+const HASH_DO_CLIENTE_E2E = '$2a$10$e2eHashQueNuncaApareceNaTela';
 
 function arquivo(nome) {
   return path.join(ambiente.raiz, 'sql', nome);
@@ -165,6 +168,33 @@ function estiloNoBanco(nome) {
   return encontrado || null;
 }
 
+function cliente(nome) {
+  const marca = crypto.randomUUID().slice(0, 8);
+  const email = `e2e.${marca}@teste.invalid`;
+  const criado = banco.consultar(`insert into public.cliente (nome, email, senha_hash, criado_em)
+    values (${texto(nome)}, ${texto(email)}, '${HASH_DO_CLIENTE_E2E}', timestamptz '2026-12-15 10:30:00-03')
+    returning id`);
+  return { id: id(criado), nome, email };
+}
+
+function bloqueioDoCliente(alvo) {
+  const [linha] = banco.consultarJson(`select c.ativo, c.motivo_bloqueio as motivo, c.data_bloqueio is not null as datado,
+      u.login as operador, c.nome, c.email, c.senha_hash as "senhaHash"
+    from public.cliente c left join backoffice.usuario u on u.id = c.usuario_bloqueio
+    where c.id = ${id(alvo.id)}`);
+  return linha;
+}
+
+function bloquearCliente(alvo) {
+  banco.consultar(`update public.cliente set ativo = false, motivo_bloqueio = 'e2e bloqueio pelo cenário', data_bloqueio = now()
+    where id = ${id(alvo.id)} and ${doTeste('e2e.%@teste.invalid', 'email')}`);
+  return alvo;
+}
+
+function clientesDeTeste() {
+  return Number(banco.consultar(`select count(*) from public.cliente where ${doTeste('e2e.%@teste.invalid', 'email')}`));
+}
+
 function temaDoUsuario(alvo) {
   const linha = banco.consultar(`select coalesce(u.tema, '') || '|' || u.versao || '|' || coalesce(u.data_alteracao::text, '')
     from backoffice.usuario u where u.login = ${texto(alvo.login)} and u.login like ${PADROES_DE_TESTE['e2e.%']}`);
@@ -237,6 +267,11 @@ module.exports = {
   temaDoUsuario,
   secaoComProdutos,
   estiloNoBanco,
+  cliente,
+  clientesDeTeste,
+  bloqueioDoCliente,
+  bloquearCliente,
+  HASH_DO_CLIENTE_E2E,
   secaoNoBanco,
   secoesDosProdutos,
   produtoChamado,

@@ -17,6 +17,7 @@ public enum Pagina {
     CATEGORIAS("/app/categorias.xhtml", CodigoPermissao.CATEGORIA_VISUALIZAR),
     SECOES("/app/secoes.xhtml", CodigoPermissao.SECAO_VISUALIZAR),
     ESTILOS("/app/estilos.xhtml", CodigoPermissao.ESTILO_VISUALIZAR),
+    CLIENTES("/app/clientes.xhtml", CodigoPermissao.CLIENTE_VISUALIZAR),
     USUARIOS("/app/usuarios.xhtml", CodigoPermissao.USUARIO_VISUALIZAR),
     PERFIS("/app/perfis.xhtml", CodigoPermissao.PERFIL_VISUALIZAR),
     USUARIOS_LOGADOS("/app/administracao/usuariosLogados.xhtml", CodigoPermissao.SESSAO_VISUALIZAR),
@@ -25,7 +26,7 @@ public enum Pagina {
     MONITORAMENTO("/actuator/**", CodigoPermissao.MONITORAMENTO_VISUALIZAR);
 
     public static final List<Pagina> ORDEM_DE_ENTRADA =
-            List.of(INICIO, PRODUTOS, CATEGORIAS, SECOES, ESTILOS, USUARIOS, PERFIS, USUARIOS_LOGADOS, APARENCIA, ALTERAR_SENHA);
+            List.of(INICIO, PRODUTOS, CATEGORIAS, SECOES, ESTILOS, CLIENTES, USUARIOS, PERFIS, USUARIOS_LOGADOS, APARENCIA, ALTERAR_SENHA);
 
     private final String caminho;
     private final TipoAcesso tipoAcesso;

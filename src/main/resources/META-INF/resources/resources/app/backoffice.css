@@ -373,3 +373,8 @@ h1 {
   border-radius: 6px;
   display: block;
 }
+
+.app-texto-longo {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

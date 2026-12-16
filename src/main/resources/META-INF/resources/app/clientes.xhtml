@@ -1,0 +1,103 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces"
+                template="/template/templatePaginaBackoffice.xhtml">
+  <ui:define name="titulo">Clientes</ui:define>
+  <ui:define name="conteudo">
+    <h:form id="lista">
+      <p:card styleClass="mb-3">
+        <h5 class="mt-0">Parâmetros de Pesquisa</h5>
+        <div class="formgrid grid">
+          <div class="field col-12 sm:col-6 md:col-3">
+            <p:outputLabel for="nome" value="Nome"/>
+            <p:inputText id="nome" value="#{clientesBean.filtro.nome}" maxlength="120"
+                         placeholder="Preencha o nome do cliente" styleClass="w-full"/>
+          </div>
+          <div class="field col-12 sm:col-6 md:col-3">
+            <p:outputLabel for="email" value="E-mail"/>
+            <p:inputText id="email" value="#{clientesBean.filtro.email}" maxlength="254"
+                         placeholder="Preencha o e-mail do cliente" styleClass="w-full"/>
+          </div>
+          <div class="field col-12 sm:col-6 md:col-3">
+            <p:outputLabel for="situacao" value="Situação"/>
+            <p:selectOneMenu id="situacao" value="#{clientesBean.filtro.situacao}" autoWidth="false"
+                             styleClass="w-full">
+              <f:selectItem itemValue="TODOS" itemLabel="Todos"/>
+              <f:selectItem itemValue="ATIVOS" itemLabel="Ativos"/>
+              <f:selectItem itemValue="BLOQUEADOS" itemLabel="Bloqueados"/>
+            </p:selectOneMenu>
+          </div>
+          <div class="col-12">
+            <div class="flex justify-content-end flex-wrap gap-2">
+              <p:commandButton id="limpar" value="Limpar" icon="pi pi-filter-slash" styleClass="ui-button-outlined"
+                               action="#{clientesBean.limpar}" process="@this" update="@form"
+                               oncomplete="PF('tabelaClientes').getPaginator().setPage(0)"/>
+              <p:commandButton id="pesquisar" value="Pesquisar" icon="pi pi-search"
+                               action="#{clientesBean.pesquisar}" process="nome email situacao @this"
+                               update="@form" oncomplete="PF('tabelaClientes').getPaginator().setPage(0)"/>
+            </div>
+          </div>
+        </div>
+      </p:card>
+
+      <p:card>
+        <div class="flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="m-0">Clientes Cadastrados</h5>
+        </div>
+
+        <p:dataTable id="tabela" widgetVar="tabelaClientes" value="#{clientesBean.clientes}" var="cliente"
+                     rowKey="#{cliente.id}" lazy="true" paginator="true" rows="10" paginatorPosition="bottom"
+                     rowsPerPageTemplate="10,20,30,40,50"
+                     paginatorTemplate="{CurrentPageReport}  {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                     currentPageReportTemplate="Exibindo de {startRecord} a {endRecord} no total de {totalRecords} registros - Página: {currentPage}/{totalPages}"
+                     emptyMessage="Nenhum cliente encontrado">
+          <p:column headerText="Nome" sortBy="#{cliente.nome}">
+            <h:outputText value="#{cliente.nome}"/>
+          </p:column>
+          <p:column headerText="E-mail" sortBy="#{cliente.email}">
+            <h:outputText value="#{cliente.email}"/>
+          </p:column>
+          <p:column headerText="Cadastrado em" sortBy="#{cliente.criadoEm}" style="width: 12rem">
+            <h:outputText value="#{cliente.dataDeCadastro}">
+              <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+            </h:outputText>
+          </p:column>
+          <p:column headerText="Situação" style="width: 8rem">
+            <p:tag value="#{cliente.ativo ? 'Ativo' : 'Bloqueado'}"
+                   severity="#{cliente.ativo ? 'success' : 'danger'}"/>
+          </p:column>
+          <p:column headerText="Ações" style="width: 8rem; text-align: center">
+            <p:menuButton id="acoes" value="Ações">
+              <p:menuitem id="visualizar" value="Visualizar" icon="pi pi-eye"
+                          action="#{clientesBean.visualizar(cliente)}"
+                          process="@this" update=":visualizarClienteModal" resetValues="true"
+                          oncomplete="if (!args.validationFailed) PF('visualizarClienteModal').show()"/>
+              <p:menuitem id="bloquear" value="Bloquear" icon="pi pi-lock" styleClass="ui-button-danger"
+                          action="#{clientesBean.prepararBloqueio(cliente)}"
+                          process="@this" update=":bloqueioClienteModal" resetValues="true"
+                          oncomplete="PF('bloqueioClienteModal').show()"
+                          rendered="#{cliente.ativo and clientesBean.podeBloquear}"/>
+              <p:menuitem id="desbloquear" value="Desbloquear" icon="pi pi-lock-open"
+                          action="#{clientesBean.desbloquear(cliente)}" process="@this" update="tabela"
+                          rendered="#{not cliente.ativo and clientesBean.podeBloquear}">
+                <p:confirm header="Desbloquear cliente"
+                           message="Deseja desbloquear o cliente #{cliente.nome}? Ele volta a poder entrar no site."
+                           icon="pi pi-question-circle" yesButtonLabel="Sim, desbloquear"/>
+              </p:menuitem>
+            </p:menuButton>
+          </p:column>
+        </p:dataTable>
+      </p:card>
+
+      <p:confirmDialog global="true" responsive="true">
+        <p:commandButton value="Cancelar" type="button" styleClass="ui-confirmdialog-no ui-button-outlined"/>
+        <p:commandButton value="Sim" type="button" styleClass="ui-confirmdialog-yes"/>
+      </p:confirmDialog>
+    </h:form>
+
+    <ui:include src="/fragmentos/cliente/visualizarClienteModal.xhtml"/>
+    <ui:include src="/fragmentos/cliente/bloqueioClienteModal.xhtml"/>
+  </ui:define>
+</ui:composition>

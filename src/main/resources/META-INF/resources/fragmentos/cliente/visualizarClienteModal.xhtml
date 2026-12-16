@@ -1,0 +1,43 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="visualizarClienteModal"/>
+    <ui:param name="titulo" value="Cliente"/>
+    <ui:param name="largura" value="40rem"/>
+    <h:panelGroup layout="block" rendered="#{not empty clientesBean.selecionado}">
+      <dl class="app-detalhes">
+        <dt>Nome</dt>
+        <dd><h:outputText id="nome" value="#{clientesBean.selecionado.nome}"/></dd>
+        <dt>E-mail</dt>
+        <dd><h:outputText id="email" value="#{clientesBean.selecionado.email}"/></dd>
+        <dt>Cadastrado em</dt>
+        <dd>
+          <h:outputText id="cadastradoEm" value="#{clientesBean.selecionado.dataDeCadastro}">
+            <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+          </h:outputText>
+        </dd>
+        <dt>Situação</dt>
+        <dd>
+          <p:tag id="situacao" value="#{clientesBean.selecionado.ativo ? 'Ativo' : 'Bloqueado'}"
+                 severity="#{clientesBean.selecionado.ativo ? 'success' : 'danger'}"/>
+        </dd>
+        <ui:fragment rendered="#{not clientesBean.selecionado.ativo}">
+          <dt>Motivo do bloqueio</dt>
+          <dd><h:outputText id="motivo" value="#{empty clientesBean.selecionado.motivoBloqueio ? 'Não informado' : clientesBean.selecionado.motivoBloqueio}"
+                            styleClass="app-texto-longo"/></dd>
+          <dt>Bloqueado em</dt>
+          <dd>
+            <h:outputText id="bloqueadoEm" value="#{clientesBean.selecionado.dataDoBloqueio}">
+              <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+            </h:outputText>
+          </dd>
+          <dt>Bloqueado por</dt>
+          <dd><h:outputText id="bloqueadoPor" value="#{clientesBean.selecionado.bloqueadoPor}"/></dd>
+        </ui:fragment>
+      </dl>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

@@ -12,7 +12,7 @@ function porId(page, id) {
   return page.locator(`[id="${id}"]`);
 }
 
-const ACAO_DA_LINHA = /^(.+:tabela:\d+):(visualizar|alterar|excluir|encerrar)$/;
+const ACAO_DA_LINHA = /^(.+:tabela:\d+):(visualizar|alterar|excluir|encerrar|bloquear|desbloquear)$/;
 
 async function clicar(page, id) {
   await porId(page, id).click();

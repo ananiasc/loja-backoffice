@@ -5,7 +5,7 @@ const { abrir, porId, clicar, linkDoMenu } = require('../helpers/primefaces');
 const { abrirEsperandoErro, esperarAcessoNegado, ACESSO_NEGADO } = require('../helpers/seguranca');
 const { linhas, pesquisar, abrirModal, fechar } = require('../helpers/dialogos');
 
-const PAGINAS = ['/app/inicio.xhtml', '/app/produtos.xhtml', '/app/categorias.xhtml', '/app/secoes.xhtml', '/app/estilos.xhtml', '/app/usuarios.xhtml', '/app/perfis.xhtml',
+const PAGINAS = ['/app/inicio.xhtml', '/app/produtos.xhtml', '/app/categorias.xhtml', '/app/secoes.xhtml', '/app/estilos.xhtml', '/app/clientes.xhtml', '/app/usuarios.xhtml', '/app/perfis.xhtml',
   '/app/administracao/usuariosLogados.xhtml', '/app/aparencia.xhtml', '/app/alterarSenha.xhtml'];
 
 function terminaEm(caminho) {
@@ -25,7 +25,7 @@ test.describe.serial('Permissões', () => {
 
     await expect(linkDoMenu(page, '/app/inicio.xhtml')).toHaveCount(1);
     await expect(linkDoMenu(page, '/app/produtos.xhtml')).toHaveCount(1);
-    for (const caminho of ['/app/categorias.xhtml', '/app/secoes.xhtml', '/app/estilos.xhtml', '/app/usuarios.xhtml', '/app/perfis.xhtml',
+    for (const caminho of ['/app/categorias.xhtml', '/app/secoes.xhtml', '/app/estilos.xhtml', '/app/clientes.xhtml', '/app/usuarios.xhtml', '/app/perfis.xhtml',
       '/app/administracao/usuariosLogados.xhtml', '/app/aparencia.xhtml']) {
       await expect(linkDoMenu(page, caminho)).toHaveCount(0);
     }
@@ -100,7 +100,7 @@ test.describe.serial('Permissões', () => {
     await entrarComo(page, 'INICIO_VISUALIZAR');
 
     for (const caminho of ['/app/usuarios.xhtml', '/app/perfis.xhtml', '/app/produtos.xhtml', '/app/categorias.xhtml',
-      '/app/secoes.xhtml', '/app/estilos.xhtml']) {
+      '/app/secoes.xhtml', '/app/estilos.xhtml', '/app/clientes.xhtml']) {
       await abrir(page, caminho);
       await expect(page).toHaveURL(ACESSO_NEGADO);
     }

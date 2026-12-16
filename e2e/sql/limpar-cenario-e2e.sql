@@ -1,4 +1,4 @@
--- Apaga as seções da página inicial (título com prefixo "e2e ") com seus itens, os estilos (nome com prefixo "e2e "), os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
+-- Apaga os clientes (e-mail e2e.*@teste.invalid), as seções da página inicial (título com prefixo "e2e ") com seus itens, os estilos (nome com prefixo "e2e "), os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
 BEGIN;
 
 CREATE TEMP TABLE e2e_usuario ON COMMIT DROP AS
@@ -50,6 +50,12 @@ BEGIN
         RAISE EXCEPTION 'Há estilo fora do prefixo "e2e " incluído por usuário de teste; limpe-o à mão antes.';
     END IF;
     IF EXISTS (
+        SELECT 1 FROM public.cliente c
+        WHERE c.usuario_bloqueio IN (SELECT id FROM e2e_usuario) AND c.email NOT LIKE 'e2e.%@teste.invalid'
+    ) THEN
+        RAISE EXCEPTION 'Há cliente fora do prefixo "e2e." bloqueado por usuário de teste; desbloqueie-o à mão antes.';
+    END IF;
+    IF EXISTS (
         SELECT 1 FROM public.secao_produto sp
         WHERE sp.produto_id IN (SELECT id FROM e2e_produto) AND sp.secao_id NOT IN (SELECT id FROM e2e_secao)
     ) THEN
@@ -57,6 +63,8 @@ BEGIN
     END IF;
 END
 $$;
+
+DELETE FROM public.cliente WHERE email LIKE 'e2e.%@teste.invalid';
 
 DELETE FROM public.secao_produto WHERE secao_id IN (SELECT id FROM e2e_secao);
 

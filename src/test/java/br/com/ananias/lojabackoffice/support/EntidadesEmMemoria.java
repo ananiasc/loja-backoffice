@@ -2,6 +2,7 @@ package br.com.ananias.lojabackoffice.support;
 
 import br.com.ananias.lojabackoffice.enums.TipoSecao;
 import br.com.ananias.lojabackoffice.model.Categoria;
+import br.com.ananias.lojabackoffice.model.Cliente;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Estilo;
 import br.com.ananias.lojabackoffice.model.Perfil;
@@ -17,6 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -97,6 +99,15 @@ public final class EntidadesEmMemoria {
         estilo.setSlug(nome.toLowerCase());
         estilo.setOrdem(1);
         return comIdEVersao(estilo);
+    }
+
+    public static Cliente cliente(String nome, String email) {
+        Cliente cliente = BeanUtils.instantiateClass(Cliente.class);
+        ReflectionTestUtils.setField(cliente, "id", IDS.incrementAndGet());
+        ReflectionTestUtils.setField(cliente, "nome", nome);
+        ReflectionTestUtils.setField(cliente, "email", email);
+        ReflectionTestUtils.setField(cliente, "criadoEm", Instant.parse("2026-12-15T13:30:00Z"));
+        return cliente;
     }
 
     public static <T> T comIdEVersao(T entidade) {

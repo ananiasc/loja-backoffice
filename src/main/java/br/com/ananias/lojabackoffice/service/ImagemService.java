@@ -10,6 +10,7 @@ import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.AbortableInputStream;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -58,6 +59,15 @@ public class ImagemService {
             log.warn("Falha ao enviar a imagem {} ao armazenamento: {}", nome, erro.getMessage());
             throw new NegocioException("Não foi possível enviar a imagem. O produto não foi salvo; tente de novo.");
         }
+    }
+
+    public void apagar(String nome) {
+        if (nome == null || !NOME_VALIDO.matcher(nome).matches()) {
+            log.warn("Imagem {} não apagada: nome fora do padrão.", nome);
+            return;
+        }
+        s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(nome).build());
+        log.info("Imagem {} apagada do armazenamento.", nome);
     }
 
     public Optional<byte[]> buscar(String nome) {

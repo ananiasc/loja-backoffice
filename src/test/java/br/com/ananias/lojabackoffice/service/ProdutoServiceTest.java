@@ -7,6 +7,7 @@ import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
+import br.com.ananias.lojabackoffice.event.ImagemDoProdutoTrocada;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -24,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -71,6 +73,9 @@ class ProdutoServiceTest {
     @Mock
     private S3Client s3;
 
+    @Mock
+    private ApplicationEventPublisher eventos;
+
     private final Categoria camisetas = categoria("Camisetas");
     private final Categoria bermudas = categoria("Bermudas");
     private ProdutoService servico;
@@ -84,7 +89,7 @@ class ProdutoServiceTest {
         propriedades.setChaveSecreta("secreta");
         servico = new ProdutoService(produtos, categorias, new Acesso(),
                 Validation.buildDefaultValidatorFactory().getValidator(), new ArquivoService(),
-                new ImagemService(s3, propriedades));
+                new ImagemService(s3, propriedades), eventos);
         when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
                 .thenReturn(PutObjectResponse.builder().build());
         when(categorias.findById(camisetas.getId())).thenReturn(Optional.of(camisetas));
@@ -396,6 +401,70 @@ class ProdutoServiceTest {
         verifyNoInteractions(s3);
         verify(produtos, never()).saveAndFlush(any(Produto.class));
         assertThat(existente.getImagemUrl()).isNull();
+    }
+
+    @Test
+    void inclusaoComImagemPublicaSoONomeNovo() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR);
+        ProdutoForm semImagem = formValido();
+        servico.incluir(semImagem);
+        verify(eventos, never()).publishEvent(any(Object.class));
+
+        ProdutoForm comImagem = formValido();
+        servico.anexarImagem(comImagem, png());
+        servico.incluir(comImagem);
+
+        String nome = enviado().key();
+        verify(eventos).publishEvent(new ImagemDoProdutoTrocada(nome, null));
+    }
+
+    @Test
+    void alteracaoSoPublicaQuandoTrocaAImagemELevaONomeAntigo() {
+        entrarCom(CodigoPermissao.PRODUTO_ALTERAR);
+        Produto existente = cadastrado(camisetas);
+        existente.setImagemUrl("http://armazenamento:9000/loja-imagens/camiseta.avif");
+
+        servico.alterar(servico.paraAlterar(existente.getId()));
+        verify(eventos, never()).publishEvent(any(Object.class));
+
+        ProdutoForm troca = servico.paraAlterar(existente.getId());
+        servico.anexarImagem(troca, webp());
+        servico.alterar(troca);
+
+        String nome = enviado().key();
+        verify(eventos).publishEvent(new ImagemDoProdutoTrocada(nome, "camiseta.avif"));
+    }
+
+    @Test
+    void exclusaoPublicaAImagemDoProdutoParaApagarDepoisDoCommit() {
+        entrarCom(CodigoPermissao.PRODUTO_EXCLUIR);
+        Produto semImagem = cadastrado(camisetas);
+        servico.excluir(semImagem.getId());
+        verify(eventos, never()).publishEvent(any(Object.class));
+
+        Produto comImagem = cadastrado(camisetas);
+        comImagem.setImagemUrl("http://armazenamento:9000/loja-imagens/bermuda.png");
+        servico.excluir(comImagem.getId());
+
+        verify(eventos).publishEvent(new ImagemDoProdutoTrocada(null, "bermuda.png"));
+    }
+
+    @Test
+    void falhaNoEnvioNaoPublicaEvento() {
+        entrarCom(CodigoPermissao.PRODUTO_INCLUIR);
+        when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenThrow(S3Exception.builder().message("fora do ar").build());
+        ProdutoForm form = formValido();
+        servico.anexarImagem(form, png());
+
+        assertThatThrownBy(() -> servico.incluir(form)).isInstanceOf(NegocioException.class);
+        verify(eventos, never()).publishEvent(any(Object.class));
+    }
+
+    private PutObjectRequest enviado() {
+        ArgumentCaptor<PutObjectRequest> enviado = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3).putObject(enviado.capture(), any(RequestBody.class));
+        return enviado.getValue();
     }
 
     private TipoArquivoEnum tipoAnexado(byte[] conteudo) {

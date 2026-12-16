@@ -9,6 +9,7 @@ import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoResumo;
 import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
+import br.com.ananias.lojabackoffice.event.ImagemDoProdutoTrocada;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -21,6 +22,7 @@ import br.com.ananias.lojabackoffice.specifications.ProdutoSpecification;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -57,6 +59,7 @@ public class ProdutoService {
     private final Validator validator;
     private final ArquivoService arquivos;
     private final ImagemService imagens;
+    private final ApplicationEventPublisher eventos;
 
     @Transactional(readOnly = true)
     public Page<ProdutoListaDTO> buscaPaginada(ProdutoFiltroDTO filtro) {
@@ -163,8 +166,12 @@ public class ProdutoService {
         if (produtos.estaEmSecao(produto.getId())) {
             throw new NegocioException("Este produto está em uma seção da página inicial. Inative-o em vez de excluir.");
         }
+        String imagem = ImagemService.nomeDe(produto.getImagemUrl());
         produtos.delete(produto);
         produtos.flush();
+        if (imagem != null) {
+            eventos.publishEvent(new ImagemDoProdutoTrocada(null, imagem));
+        }
     }
 
     private void preencher(Produto produto, ProdutoForm form) {
@@ -193,8 +200,10 @@ public class ProdutoService {
         if (nova == null) {
             return;
         }
+        String antiga = ImagemService.nomeDe(produto.getImagemUrl());
         String nome = slug(produto.getNome()) + "-" + sufixo() + "." + nova.tipo().getExtensao();
         produto.setImagemUrl(imagens.enviar(nome, nova));
+        eventos.publishEvent(new ImagemDoProdutoTrocada(nome, antiga));
     }
 
     private static String slug(String nome) {

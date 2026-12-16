@@ -125,6 +125,10 @@ function produtoNoBanco(nome) {
   return encontrado || null;
 }
 
+function mudarProdutoPorOutraPessoa(alvo) {
+  banco.consultar(`update public.produto set versao = versao + 1 where id = ${id(alvo.id)} and ${doTeste('e2e %', 'nome')}`);
+}
+
 function imagemDoProduto(nome) {
   const url = banco.consultar(`select coalesce(imagem_url, '') from public.produto where nome = ${texto(nome)}`);
   return url.substring(url.lastIndexOf('/') + 1);
@@ -163,6 +167,7 @@ module.exports = {
   produtoChamado,
   produtoNoBanco,
   imagemDoProduto,
+  mudarProdutoPorOutraPessoa,
   perfilNoBanco,
   SENHA: ambiente.admin.senha,
 };

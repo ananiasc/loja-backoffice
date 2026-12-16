@@ -256,6 +256,51 @@ test.describe.serial('Cadastros em modais', () => {
     expect(cenario.produtoNoBanco(`${marca}b`)).toBeNull();
   });
 
+  test('imagem do produto acompanha o commit: troca apaga a antiga, conflito não deixa sobra, exclusão apaga', async ({ page }) => {
+    const produto = cenario.produtoChamado(cenario.unico('e2e img '), cenario.categoria());
+    const prefixo = produto.nome.replace(/ /g, '-');
+    const doProduto = async () => (await armazenamento.imagensDeTeste()).filter((nome) => nome.startsWith(`${prefixo}-`));
+    await abrir(page, '/app/produtos.xhtml');
+    await porId(page, 'lista:nome').fill(produto.nome);
+    await clicar(page, 'lista:pesquisar');
+    await expect(linhas(page)).toHaveCount(1);
+
+    const trocarImagem = async () => {
+      await abrirModal(page, 'lista:tabela:0:alterar', 'cadastroProdutoModal');
+      await abrirAba(page, 'cadastroProdutoModal', 'Imagem');
+      await anexar(page, IMAGEM);
+      await expect(porId(page, 'cadastroProdutoModalForm:abas:imagemNova')).toBeVisible();
+    };
+
+    await trocarImagem();
+    await salvar(page, 'cadastroProdutoModal');
+    const primeira = cenario.imagemDoProduto(produto.nome);
+    expect(await doProduto()).toEqual([primeira]);
+
+    await trocarImagem();
+    await salvar(page, 'cadastroProdutoModal');
+    const segunda = cenario.imagemDoProduto(produto.nome);
+    expect(segunda).not.toBe(primeira);
+    expect(await doProduto(), 'a antiga sai depois do commit').toEqual([segunda]);
+
+    await trocarImagem();
+    cenario.mudarProdutoPorOutraPessoa(produto);
+    await clicar(page, 'cadastroProdutoModalForm:salvar');
+    await expect(porId(page, 'cadastroProdutoModal')).toContainText('alterado por outra pessoa');
+    await fechar(page, 'cadastroProdutoModal', 'botao');
+    expect(cenario.imagemDoProduto(produto.nome)).toBe(segunda);
+    expect(await doProduto(), 'conflito não deixa imagem nova no bucket').toEqual([segunda]);
+
+    await clicar(page, 'lista:pesquisar');
+    await abrirAcoes(page, 'lista:tabela:0:excluir');
+    await porId(page, 'lista:tabela:0:excluir').click();
+    await confirmar(page);
+    await esperarAjax(page);
+    await expect(growl(page)).toContainText('Produto excluído');
+    expect(cenario.produtoNoBanco(produto.nome)).toBeNull();
+    expect(await doProduto(), 'a exclusão apaga a imagem').toEqual([]);
+  });
+
   test('pesquisar volta para a primeira página', async ({ page }) => {
     const marca = cenario.unico('e2e.pag');
     const perfil = cenario.perfil('INICIO_VISUALIZAR');

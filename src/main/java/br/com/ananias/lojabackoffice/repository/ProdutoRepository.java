@@ -27,6 +27,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
             """)
     Optional<Produto> buscarComCategoria(@Param("id") Long id);
 
+    boolean existsByImagemUrlEndingWith(String sufixo);
+
     @Query(value = """
             select exists (select 1 from public.secao_produto sp where sp.produto_id = :id)
             """, nativeQuery = true)

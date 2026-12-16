@@ -3,6 +3,7 @@ package br.com.ananias.lojabackoffice.support;
 import br.com.ananias.lojabackoffice.enums.TipoSecao;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
+import br.com.ananias.lojabackoffice.model.Estilo;
 import br.com.ananias.lojabackoffice.model.Perfil;
 import br.com.ananias.lojabackoffice.model.Permissao;
 import br.com.ananias.lojabackoffice.model.Produto;
@@ -88,6 +89,14 @@ public final class EntidadesEmMemoria {
         secao.setTipo(tipo);
         secao.setOrdem(1);
         return comIdEVersao(secao);
+    }
+
+    public static Estilo estilo(String nome) {
+        Estilo estilo = new Estilo();
+        estilo.setNome(nome);
+        estilo.setSlug(nome.toLowerCase());
+        estilo.setOrdem(1);
+        return comIdEVersao(estilo);
     }
 
     public static <T> T comIdEVersao(T entidade) {

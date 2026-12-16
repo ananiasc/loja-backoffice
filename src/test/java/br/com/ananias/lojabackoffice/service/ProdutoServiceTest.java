@@ -7,7 +7,7 @@ import br.com.ananias.lojabackoffice.dto.ProdutoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
-import br.com.ananias.lojabackoffice.event.ImagemDoProdutoTrocada;
+import br.com.ananias.lojabackoffice.event.ImagemTrocada;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -394,7 +394,7 @@ class ProdutoServiceTest {
         servico.anexarImagem(inclusao, png());
 
         assertThatThrownBy(() -> servico.incluir(inclusao)).isInstanceOf(NegocioException.class)
-                .hasMessageContaining("não foi salvo");
+                .hasMessageContaining("Nada foi salvo");
         verify(produtos, never()).saveAndFlush(any(Produto.class));
 
         Produto existente = cadastrado(camisetas);
@@ -441,7 +441,7 @@ class ProdutoServiceTest {
         servico.incluir(comImagem);
 
         String nome = enviado().key();
-        verify(eventos).publishEvent(new ImagemDoProdutoTrocada(nome, null));
+        verify(eventos).publishEvent(new ImagemTrocada(nome, null));
     }
 
     @Test
@@ -458,7 +458,7 @@ class ProdutoServiceTest {
         servico.alterar(troca);
 
         String nome = enviado().key();
-        verify(eventos).publishEvent(new ImagemDoProdutoTrocada(nome, "camiseta.avif"));
+        verify(eventos).publishEvent(new ImagemTrocada(nome, "camiseta.avif"));
     }
 
     @Test
@@ -472,7 +472,7 @@ class ProdutoServiceTest {
         comImagem.setImagemUrl("http://armazenamento:9000/loja-imagens/bermuda.png");
         servico.excluir(comImagem.getId());
 
-        verify(eventos).publishEvent(new ImagemDoProdutoTrocada(null, "bermuda.png"));
+        verify(eventos).publishEvent(new ImagemTrocada(null, "bermuda.png"));
     }
 
     @Test

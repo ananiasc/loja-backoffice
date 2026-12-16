@@ -8,6 +8,7 @@ const CODIGOS = [
   'PRODUTO_VISUALIZAR', 'PRODUTO_INCLUIR', 'PRODUTO_ALTERAR', 'PRODUTO_EXCLUIR',
   'CATEGORIA_VISUALIZAR', 'CATEGORIA_INCLUIR', 'CATEGORIA_ALTERAR', 'CATEGORIA_EXCLUIR',
   'SECAO_VISUALIZAR', 'SECAO_INCLUIR', 'SECAO_ALTERAR', 'SECAO_EXCLUIR',
+  'ESTILO_VISUALIZAR', 'ESTILO_INCLUIR', 'ESTILO_ALTERAR', 'ESTILO_EXCLUIR',
   'USUARIO_VISUALIZAR', 'USUARIO_INCLUIR', 'USUARIO_ALTERAR', 'USUARIO_EXCLUIR',
   'PERFIL_VISUALIZAR', 'PERFIL_INCLUIR', 'PERFIL_ALTERAR', 'PERFIL_EXCLUIR',
   'SESSAO_VISUALIZAR', 'SESSAO_ENCERRAR', 'MONITORAMENTO_VISUALIZAR',
@@ -155,6 +156,15 @@ function secoesDosProdutos(...produtos) {
   return Number(banco.consultar(`select count(*) from public.secao_produto sp where sp.produto_id in (${ids})`));
 }
 
+function estiloNoBanco(nome) {
+  const [encontrado] = banco.consultarJson(`select e.slug, e.ordem, e.ativo,
+      regexp_replace(coalesce(e.imagem_url, ''), '^.*/', '') as imagem,
+      e.usuario_inclusao is not null as "incluidoNoBackoffice"
+    from public.estilo e
+    where e.nome = ${texto(nome)} and ${doTeste('e2e %', 'e.nome')}`);
+  return encontrado || null;
+}
+
 function temaDoUsuario(alvo) {
   const linha = banco.consultar(`select coalesce(u.tema, '') || '|' || u.versao || '|' || coalesce(u.data_alteracao::text, '')
     from backoffice.usuario u where u.login = ${texto(alvo.login)} and u.login like ${PADROES_DE_TESTE['e2e.%']}`);
@@ -226,6 +236,7 @@ module.exports = {
   categoriaNoBanco,
   temaDoUsuario,
   secaoComProdutos,
+  estiloNoBanco,
   secaoNoBanco,
   secoesDosProdutos,
   produtoChamado,

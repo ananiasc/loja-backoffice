@@ -1,0 +1,56 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="primefaces">
+  <ui:decorate template="/template/templateModalBackoffice.xhtml">
+    <ui:param name="nome" value="visualizarEstiloModal"/>
+    <ui:param name="titulo" value="Estilo"/>
+    <ui:param name="largura" value="44rem"/>
+    <h:panelGroup layout="block" rendered="#{not empty estilosBean.selecionado}">
+      <p:tabView id="abas" widgetVar="abasVisualizarEstilo" styleClass="app-abas">
+        <p:tab id="abaDados" title="Dados">
+          <dl class="app-detalhes">
+            <dt>Nome</dt>
+            <dd><h:outputText id="nome" value="#{estilosBean.selecionado.nome}"/></dd>
+            <dt>Slug</dt>
+            <dd><h:outputText id="slug" value="#{estilosBean.selecionado.slug}"/></dd>
+            <dt>Ordem</dt>
+            <dd><h:outputText id="ordem" value="#{estilosBean.selecionado.ordem}"/></dd>
+            <dt>Situação</dt>
+            <dd>
+              <p:tag id="situacao" value="#{estilosBean.selecionado.ativo ? 'Ativo' : 'Inativo'}"
+                     severity="#{estilosBean.selecionado.ativo ? 'success' : 'danger'}"/>
+            </dd>
+            <dt>Incluído em</dt>
+            <dd>
+              <h:outputText value="#{estilosBean.selecionado.dataInclusao}">
+                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+              </h:outputText>
+            </dd>
+            <dt>Alterado em</dt>
+            <dd>
+              <h:outputText value="#{estilosBean.selecionado.dataAlteracao}">
+                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Sao_Paulo"/>
+              </h:outputText>
+            </dd>
+          </dl>
+        </p:tab>
+        <p:tab id="abaImagem" title="Imagem">
+          <div class="flex flex-column align-items-center gap-2 p-3 border-round border-1 surface-border">
+            <p:graphicImage id="imagem" value="#{estilosBean.imagemDoSelecionado}" stream="false"
+                            rendered="#{estilosBean.temImagemNoSelecionado}" styleClass="app-imagem-produto"
+                            alt="Imagem do estilo"/>
+            <h:panelGroup id="semImagem" layout="block" rendered="#{not estilosBean.temImagemNoSelecionado}"
+                          styleClass="flex flex-column align-items-center app-ajuda">
+              <i class="pi pi-image text-4xl mb-2"/>
+              <span>Nenhuma imagem</span>
+            </h:panelGroup>
+            <h:outputText id="nomeDaImagem" value="#{estilosBean.selecionado.nomeDaImagem}"
+                          rendered="#{not empty estilosBean.selecionado.nomeDaImagem}"/>
+          </div>
+        </p:tab>
+      </p:tabView>
+    </h:panelGroup>
+  </ui:decorate>
+</ui:composition>

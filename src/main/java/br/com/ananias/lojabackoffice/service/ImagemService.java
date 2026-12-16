@@ -16,6 +16,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -24,6 +25,10 @@ import java.util.regex.Pattern;
 public class ImagemService {
 
     public static final Pattern NOME_VALIDO = Pattern.compile("[a-z0-9-]{1,200}\\.[a-z0-9]{1,10}");
+
+    private static final String CARACTERES_DO_SUFIXO = "abcdefghijklmnopqrstuvwxyz0123456789";
+    private static final int TAMANHO_DO_SUFIXO = 8;
+    private static final SecureRandom SORTEIO = new SecureRandom();
 
     private final S3Client s3;
     private final String bucket;
@@ -42,6 +47,14 @@ public class ImagemService {
         return url.substring(url.lastIndexOf('/') + 1);
     }
 
+    public static String nomeNovo(String base, TipoArquivoEnum tipo) {
+        StringBuilder nome = new StringBuilder(base).append('-');
+        for (int posicao = 0; posicao < TAMANHO_DO_SUFIXO; posicao++) {
+            nome.append(CARACTERES_DO_SUFIXO.charAt(SORTEIO.nextInt(CARACTERES_DO_SUFIXO.length())));
+        }
+        return nome.append('.').append(tipo.getExtensao()).toString();
+    }
+
     public String enviar(String nome, ArquivoHigienizado arquivo) {
         if (!NOME_VALIDO.matcher(nome).matches()) {
             throw new NegocioException("Nome de imagem inválido.");
@@ -57,7 +70,7 @@ public class ImagemService {
             return endereco + nome;
         } catch (SdkException erro) {
             log.warn("Falha ao enviar a imagem {} ao armazenamento: {}", nome, erro.getMessage());
-            throw new NegocioException("Não foi possível enviar a imagem. O produto não foi salvo; tente de novo.");
+            throw new NegocioException("Não foi possível enviar a imagem. Nada foi salvo; tente de novo.");
         }
     }
 

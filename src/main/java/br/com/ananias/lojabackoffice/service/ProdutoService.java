@@ -9,7 +9,7 @@ import br.com.ananias.lojabackoffice.dto.ProdutoForm;
 import br.com.ananias.lojabackoffice.dto.ProdutoListaDTO;
 import br.com.ananias.lojabackoffice.dto.ProdutoResumo;
 import br.com.ananias.lojabackoffice.enums.TipoArquivoEnum;
-import br.com.ananias.lojabackoffice.event.ImagemDoProdutoTrocada;
+import br.com.ananias.lojabackoffice.event.ImagemTrocada;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.Categoria;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -31,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.security.SecureRandom;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -46,10 +45,7 @@ public class ProdutoService {
 
     private static final String NAO_ENCONTRADO = "Produto não encontrado.";
     private static final String CONFLITO = "Este produto foi alterado por outra pessoa. Abra-o de novo para continuar.";
-    private static final String CARACTERES_DO_SUFIXO = "abcdefghijklmnopqrstuvwxyz0123456789";
-    private static final int TAMANHO_DO_SUFIXO = 8;
     private static final int TAMANHO_MAXIMO_DO_SLUG = 150;
-    private static final SecureRandom SORTEIO = new SecureRandom();
 
     private final ProdutoRepository produtos;
     private final CategoriaRepository categorias;
@@ -174,7 +170,7 @@ public class ProdutoService {
         produtos.delete(produto);
         produtos.flush();
         if (imagem != null) {
-            eventos.publishEvent(new ImagemDoProdutoTrocada(null, imagem));
+            eventos.publishEvent(new ImagemTrocada(null, imagem));
         }
     }
 
@@ -208,9 +204,9 @@ public class ProdutoService {
             return;
         }
         String antiga = ImagemService.nomeDe(produto.getImagemUrl());
-        String nome = slug(produto.getNome()) + "-" + sufixo() + "." + nova.tipo().getExtensao();
+        String nome = ImagemService.nomeNovo(slug(produto.getNome()), nova.tipo());
         produto.setImagemUrl(imagens.enviar(nome, nova));
-        eventos.publishEvent(new ImagemDoProdutoTrocada(nome, antiga));
+        eventos.publishEvent(new ImagemTrocada(nome, antiga));
     }
 
     private static String slug(String nome) {
@@ -222,14 +218,6 @@ public class ProdutoService {
             return "produto";
         }
         return slug;
-    }
-
-    private static String sufixo() {
-        StringBuilder sufixo = new StringBuilder(TAMANHO_DO_SUFIXO);
-        for (int posicao = 0; posicao < TAMANHO_DO_SUFIXO; posicao++) {
-            sufixo.append(CARACTERES_DO_SUFIXO.charAt(SORTEIO.nextInt(CARACTERES_DO_SUFIXO.length())));
-        }
-        return sufixo.toString();
     }
 
     private static void exigirPrecoOriginalMaior(ProdutoForm form) {

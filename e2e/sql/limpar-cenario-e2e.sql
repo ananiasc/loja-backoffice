@@ -1,4 +1,4 @@
--- Apaga as seções da página inicial (título com prefixo "e2e ") com seus itens, os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
+-- Apaga as seções da página inicial (título com prefixo "e2e ") com seus itens, os estilos (nome com prefixo "e2e "), os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
 BEGIN;
 
 CREATE TEMP TABLE e2e_usuario ON COMMIT DROP AS
@@ -12,6 +12,9 @@ SELECT id FROM public.produto WHERE nome LIKE 'e2e %';
 
 CREATE TEMP TABLE e2e_secao ON COMMIT DROP AS
 SELECT id FROM public.secao WHERE titulo LIKE 'e2e %' AND slug LIKE 'e2e-%';
+
+CREATE TEMP TABLE e2e_estilo ON COMMIT DROP AS
+SELECT id FROM public.estilo WHERE nome LIKE 'e2e %' AND slug LIKE 'e2e-%';
 
 DO $$
 BEGIN
@@ -41,6 +44,12 @@ BEGIN
         RAISE EXCEPTION 'Há seção fora do prefixo "e2e " incluída por usuário de teste; limpe-a à mão antes.';
     END IF;
     IF EXISTS (
+        SELECT 1 FROM public.estilo e
+        WHERE e.usuario_inclusao IN (SELECT id FROM e2e_usuario) AND e.id NOT IN (SELECT id FROM e2e_estilo)
+    ) THEN
+        RAISE EXCEPTION 'Há estilo fora do prefixo "e2e " incluído por usuário de teste; limpe-o à mão antes.';
+    END IF;
+    IF EXISTS (
         SELECT 1 FROM public.secao_produto sp
         WHERE sp.produto_id IN (SELECT id FROM e2e_produto) AND sp.secao_id NOT IN (SELECT id FROM e2e_secao)
     ) THEN
@@ -52,6 +61,8 @@ $$;
 DELETE FROM public.secao_produto WHERE secao_id IN (SELECT id FROM e2e_secao);
 
 DELETE FROM public.secao WHERE id IN (SELECT id FROM e2e_secao);
+
+DELETE FROM public.estilo WHERE id IN (SELECT id FROM e2e_estilo);
 
 DELETE FROM public.produto WHERE id IN (SELECT id FROM e2e_produto);
 
@@ -67,6 +78,9 @@ UPDATE public.categoria SET usuario_alteracao = NULL
 WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 UPDATE public.secao SET usuario_alteracao = NULL
+WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
+
+UPDATE public.estilo SET usuario_alteracao = NULL
 WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 DELETE FROM backoffice.usuario_perfil

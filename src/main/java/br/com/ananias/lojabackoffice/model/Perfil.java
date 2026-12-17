@@ -9,6 +9,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import org.hibernate.envers.AuditJoinTable;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -16,6 +19,8 @@ import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "perfil")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "perfil_aud", schema = "auditoria_backoffice")
 public class Perfil extends Auditado {
 
     @Id
@@ -32,6 +37,7 @@ public class Perfil extends Auditado {
     private boolean administrador;
 
     @ManyToMany
+    @AuditJoinTable(name = "perfil_permissao_aud", schema = "auditoria_backoffice")
     @JoinTable(name = "perfil_permissao",
             joinColumns = @JoinColumn(name = "id_perfil"),
             inverseJoinColumns = @JoinColumn(name = "id_permissao"))

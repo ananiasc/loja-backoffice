@@ -8,9 +8,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 @Entity
 @Table(name = "categoria", schema = "public")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "categoria_aud", schema = "auditoria")
 public class Categoria extends Auditado {
 
     @Id

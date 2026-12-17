@@ -13,6 +13,12 @@ spring:
       hibernate:
         default_schema: backoffice
         default_batch_fetch_size: 50
+      org:
+        hibernate:
+          envers:
+            audit_table_suffix: _aud
+            modified_flag_suffix: _mod
+            store_data_at_delete: true
   servlet:
     multipart:
       max-file-size: 5MB

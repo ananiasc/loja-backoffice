@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.OpcaoPerfil;
 import br.com.ananias.lojabackoffice.dto.UsuarioFiltroDTO;
@@ -11,7 +11,10 @@ import br.com.ananias.lojabackoffice.repository.PerfilRepository;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.Concessao;
+import br.com.ananias.lojabackoffice.security.SegurancaConst;
+import br.com.ananias.lojabackoffice.service.UsuarioLogadoService;
 import br.com.ananias.lojabackoffice.support.EntidadesEmMemoria;
+import br.com.ananias.lojabackoffice.util.TemaUtil;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
@@ -55,7 +59,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class UsuarioServiceTest {
+class UsuarioServiceImplTest {
 
     @Mock
     private UsuarioRepository usuarios;
@@ -70,12 +74,12 @@ class UsuarioServiceTest {
     private UsuarioLogadoService sessoes;
 
     private final List<Perfil> cadastrados = new ArrayList<>();
-    private UsuarioService servico;
+    private UsuarioServiceImpl servico;
 
     @BeforeEach
     void montar() {
         Acesso acesso = new Acesso();
-        servico = new UsuarioService(usuarios, perfis, codificador, acesso, new Concessao(acesso), sessoes,
+        servico = new UsuarioServiceImpl(usuarios, perfis, codificador, acesso, new Concessao(acesso), sessoes,
                 Validation.buildDefaultValidatorFactory().getValidator());
         when(codificador.encode(any())).thenAnswer(chamada -> "hash:" + chamada.getArgument(0));
         when(perfis.findAllComPermissoes()).thenReturn(cadastrados);
@@ -293,20 +297,20 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void temaGravaSoParaOUsuarioLogadoSemMexerNaVersaoNemNaAuditoria() {
+    void temaETrocadoNaEntidadeDoUsuarioLogado() {
         Usuario logado = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
-        Long versao = logado.getVersao();
+        Usuario outro = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
+        Usuario carregado = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
+        when(usuarios.findById(logado.getId())).thenReturn(Optional.of(carregado));
         comoUsuario(logado);
 
         servico.gravarTema("arya-blue");
 
-        verify(usuarios).gravarTema(logado.getId(), "arya-blue");
-        verify(usuarios, never()).saveAndFlush(any());
+        verify(usuarios).findById(logado.getId());
+        verify(usuarios).flush();
         verify(usuarios, never()).save(any());
-        verify(usuarios, never()).findById(anyLong());
-        assertThat(logado.getVersao()).isEqualTo(versao);
-        assertThat(logado.getDataAlteracao()).isNull();
-        assertThat(logado.getUsuarioAlteracao()).isNull();
+        assertThat(carregado.getTema()).isEqualTo("arya-blue");
+        assertThat(outro.getTema()).isNull();
     }
 
     @Test
@@ -322,14 +326,15 @@ class UsuarioServiceTest {
 
         EntidadesEmMemoria.sair();
         assertThatThrownBy(() -> servico.gravarTema("arya-blue")).isInstanceOf(AccessDeniedException.class);
-        verify(usuarios, never()).gravarTema(any(), any());
+        verify(usuarios, never()).findById(anyLong());
+        verify(usuarios, never()).flush();
     }
 
     @Test
     void temaGravadoQueSaiuDaListaCaiNoPadrao() {
-        assertThat(UsuarioService.temaOuPadrao("luna-blue")).isEqualTo("luna-blue");
-        assertThat(UsuarioService.temaOuPadrao(null)).isEqualTo("aura-light-emerald");
-        assertThat(UsuarioService.temaOuPadrao("tema-removido")).isEqualTo("aura-light-emerald");
+        assertThat(TemaUtil.temaOuPadrao("luna-blue")).isEqualTo("luna-blue");
+        assertThat(TemaUtil.temaOuPadrao(null)).isEqualTo("aura-light-emerald");
+        assertThat(TemaUtil.temaOuPadrao("tema-removido")).isEqualTo("aura-light-emerald");
     }
 
     private Perfil cadastrar(Perfil perfil) {
@@ -362,6 +367,49 @@ class UsuarioServiceTest {
         form.setSenha(senha);
         form.setConfirmacao(senha);
         return form;
+    }
+
+    @Test
+    void primeiroAdministradorComBancoVazioECriadoComBcrypt12() {
+        BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder(SegurancaConst.CUSTO_BCRYPT);
+        Acesso acesso = new Acesso();
+        UsuarioServiceImpl comBcrypt = new UsuarioServiceImpl(usuarios, perfis, bcrypt, acesso, new Concessao(acesso),
+                sessoes, Validation.buildDefaultValidatorFactory().getValidator());
+        Perfil administrador = perfilAdministrador();
+        when(usuarios.count()).thenReturn(0L);
+        when(perfis.findFirstByAdministradorTrueOrderById()).thenReturn(Optional.of(administrador));
+
+        comBcrypt.criarPrimeiroAdministrador(" Admin ", "Admin12345");
+
+        ArgumentCaptor<Usuario> salvo = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarios).save(salvo.capture());
+        assertThat(salvo.getValue().getLogin()).isEqualTo("admin");
+        assertThat(salvo.getValue().getSenha()).startsWith("$2a$12$");
+        assertThat(bcrypt.matches("Admin12345", salvo.getValue().getSenha())).isTrue();
+        assertThat(salvo.getValue().getPerfis()).containsExactly(administrador);
+    }
+
+    @Test
+    void primeiroAdministradorNaoECriadoComUsuarioCadastradoOuSemVariaveis() {
+        when(usuarios.count()).thenReturn(1L);
+        servico.criarPrimeiroAdministrador("admin", "Admin12345");
+
+        when(usuarios.count()).thenReturn(0L);
+        servico.criarPrimeiroAdministrador("", "");
+        servico.criarPrimeiroAdministrador(null, null);
+
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    void primeiroAdministradorComSenhaForaDaRegraImpedeASubida() {
+        when(usuarios.count()).thenReturn(0L);
+
+        assertThatThrownBy(() -> servico.criarPrimeiroAdministrador("admin", "fraca"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("LOJA_BO_ADMIN_SENHA");
+        assertThatThrownBy(() -> servico.criarPrimeiroAdministrador("a", "Admin12345"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("LOJA_BO_ADMIN_LOGIN");
+        verify(usuarios, never()).save(any());
     }
 
     private static UsuarioFiltroDTO filtro(String texto) {

@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.security.login;
+package br.com.ananias.lojabackoffice.dto;
 
 import lombok.Data;
 

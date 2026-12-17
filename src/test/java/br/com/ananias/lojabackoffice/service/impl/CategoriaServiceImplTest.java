@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.CategoriaFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.CategoriaForm;
@@ -46,7 +46,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class CategoriaServiceTest {
+class CategoriaServiceImplTest {
 
     @Mock
     private CategoriaRepository categorias;
@@ -54,11 +54,11 @@ class CategoriaServiceTest {
     @Mock
     private ProdutoRepository produtos;
 
-    private CategoriaService servico;
+    private CategoriaServiceImpl servico;
 
     @BeforeEach
     void montar() {
-        servico = new CategoriaService(categorias, produtos, new Acesso(),
+        servico = new CategoriaServiceImpl(categorias, produtos, new Acesso(),
                 Validation.buildDefaultValidatorFactory().getValidator());
         when(categorias.saveAndFlush(any(Categoria.class))).thenAnswer(chamada -> chamada.getArgument(0));
     }

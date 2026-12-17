@@ -1,4 +1,4 @@
--- Apaga os clientes (e-mail e2e.*@teste.invalid), as seções da página inicial (título com prefixo "e2e ") com seus itens, os estilos (nome com prefixo "e2e "), os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles; nada fora desses prefixos é apagado.
+-- Apaga os clientes (e-mail e2e.*@teste.invalid), as seções da página inicial (título com prefixo "e2e ") com seus itens, os estilos (nome com prefixo "e2e "), os produtos e categorias (nome com prefixo "e2e "), os usuários (login com prefixo e2e.) e os perfis (nome com prefixo "e2e ") criados pelos testes e2e, com os vínculos entre eles, e também as linhas de auditoria (_aud) desses registros e as revisões que ficarem sem nenhuma linha; nada fora desses prefixos é apagado.
 BEGIN;
 
 CREATE TEMP TABLE e2e_usuario ON COMMIT DROP AS
@@ -104,5 +104,75 @@ UPDATE backoffice.perfil SET usuario_alteracao = NULL
 WHERE usuario_alteracao IN (SELECT id FROM e2e_usuario);
 
 DELETE FROM backoffice.usuario WHERE id IN (SELECT id FROM e2e_usuario);
+
+CREATE TEMP TABLE e2e_aud_categoria ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria.categoria_aud WHERE nome LIKE 'e2e %' AND slug LIKE 'e2e-%';
+
+CREATE TEMP TABLE e2e_aud_produto ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria.produto_aud WHERE nome LIKE 'e2e %';
+
+CREATE TEMP TABLE e2e_aud_estilo ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria.estilo_aud WHERE nome LIKE 'e2e %' AND slug LIKE 'e2e-%';
+
+CREATE TEMP TABLE e2e_aud_secao ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria.secao_aud WHERE titulo LIKE 'e2e %' AND slug LIKE 'e2e-%';
+
+CREATE TEMP TABLE e2e_aud_cliente ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria.cliente_aud WHERE email LIKE 'e2e.%@teste.invalid';
+
+CREATE TEMP TABLE e2e_aud_usuario ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria_backoffice.usuario_aud WHERE login LIKE 'e2e.%';
+
+CREATE TEMP TABLE e2e_aud_perfil ON COMMIT DROP AS
+SELECT DISTINCT id FROM auditoria_backoffice.perfil_aud WHERE nome LIKE 'e2e %';
+
+CREATE TEMP TABLE e2e_rev ON COMMIT DROP AS
+SELECT rev FROM auditoria.categoria_aud WHERE id IN (SELECT id FROM e2e_aud_categoria)
+UNION SELECT rev FROM auditoria.produto_aud WHERE id IN (SELECT id FROM e2e_aud_produto)
+UNION SELECT rev FROM auditoria.estilo_aud WHERE id IN (SELECT id FROM e2e_aud_estilo)
+UNION SELECT rev FROM auditoria.secao_aud WHERE id IN (SELECT id FROM e2e_aud_secao)
+UNION SELECT rev FROM auditoria.secao_produto_aud WHERE secao_id IN (SELECT id FROM e2e_aud_secao)
+UNION SELECT rev FROM auditoria.cliente_aud WHERE id IN (SELECT id FROM e2e_aud_cliente)
+UNION SELECT rev FROM auditoria_backoffice.usuario_aud WHERE id IN (SELECT id FROM e2e_aud_usuario)
+UNION SELECT rev FROM auditoria_backoffice.perfil_aud WHERE id IN (SELECT id FROM e2e_aud_perfil)
+UNION SELECT rev FROM auditoria_backoffice.usuario_perfil_aud
+      WHERE id_usuario IN (SELECT id FROM e2e_aud_usuario) OR id_perfil IN (SELECT id FROM e2e_aud_perfil)
+UNION SELECT rev FROM auditoria_backoffice.perfil_permissao_aud WHERE id_perfil IN (SELECT id FROM e2e_aud_perfil);
+
+DELETE FROM auditoria.secao_produto_aud WHERE secao_id IN (SELECT id FROM e2e_aud_secao);
+
+DELETE FROM auditoria.secao_aud WHERE id IN (SELECT id FROM e2e_aud_secao);
+
+DELETE FROM auditoria.estilo_aud WHERE id IN (SELECT id FROM e2e_aud_estilo);
+
+DELETE FROM auditoria.produto_aud WHERE id IN (SELECT id FROM e2e_aud_produto);
+
+DELETE FROM auditoria.categoria_aud WHERE id IN (SELECT id FROM e2e_aud_categoria);
+
+DELETE FROM auditoria.cliente_aud WHERE id IN (SELECT id FROM e2e_aud_cliente);
+
+DELETE FROM auditoria_backoffice.usuario_perfil_aud
+WHERE id_usuario IN (SELECT id FROM e2e_aud_usuario)
+   OR id_perfil IN (SELECT id FROM e2e_aud_perfil);
+
+DELETE FROM auditoria_backoffice.perfil_permissao_aud WHERE id_perfil IN (SELECT id FROM e2e_aud_perfil);
+
+DELETE FROM auditoria_backoffice.perfil_aud WHERE id IN (SELECT id FROM e2e_aud_perfil);
+
+DELETE FROM auditoria_backoffice.usuario_aud WHERE id IN (SELECT id FROM e2e_aud_usuario);
+
+DELETE FROM auditoria_backoffice.revinfo r
+WHERE r.rev IN (SELECT rev FROM e2e_rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria.categoria_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria.cliente_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria.estilo_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria.produto_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria.secao_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria.secao_produto_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria_backoffice.usuario_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria_backoffice.perfil_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria_backoffice.permissao_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria_backoffice.usuario_perfil_aud a WHERE a.rev = r.rev)
+  AND NOT EXISTS (SELECT 1 FROM auditoria_backoffice.perfil_permissao_aud a WHERE a.rev = r.rev);
 
 COMMIT;

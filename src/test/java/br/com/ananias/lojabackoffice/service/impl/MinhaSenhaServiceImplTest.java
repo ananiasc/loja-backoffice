@@ -1,5 +1,6 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
+import br.com.ananias.lojabackoffice.dto.ReservaDeTentativa;
 import br.com.ananias.lojabackoffice.dto.TrocaDeSenhaForm;
 import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.model.CodigoPermissao;
@@ -8,6 +9,8 @@ import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.SegurancaConst;
 import br.com.ananias.lojabackoffice.security.login.ConferenciaSenha;
+import br.com.ananias.lojabackoffice.service.LimiteDeTentativasService;
+import br.com.ananias.lojabackoffice.service.UsuarioLogadoService;
 import br.com.ananias.lojabackoffice.support.EntidadesEmMemoria;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +23,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.Clock;
 import java.util.Optional;
 
 import static br.com.ananias.lojabackoffice.support.EntidadesEmMemoria.SENHA;
@@ -34,12 +36,13 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class MinhaSenhaServiceTest {
+class MinhaSenhaServiceImplTest {
 
     @Mock
     private UsuarioRepository usuarios;
@@ -53,13 +56,19 @@ class MinhaSenhaServiceTest {
     @Mock
     private UsuarioLogadoService sessoes;
 
-    private MinhaSenhaService servico;
+    @Mock
+    private LimiteDeTentativasService limites;
+
+    @Mock
+    private ReservaDeTentativa reserva;
+
+    private MinhaSenhaServiceImpl servico;
     private Usuario usuario;
 
     @BeforeEach
     void montar() {
-        servico = new MinhaSenhaService(usuarios, conferencia, codificador, new Acesso(), sessoes,
-                Clock.systemUTC());
+        servico = new MinhaSenhaServiceImpl(usuarios, conferencia, codificador, new Acesso(), sessoes, limites);
+        when(limites.reservarTrocaDeSenha(anyLong())).thenReturn(Optional.of(reserva));
         when(codificador.encode(any())).thenAnswer(chamada -> "hash:" + chamada.getArgument(0));
         when(conferencia.confere(anyString(), anyString())).thenAnswer(chamada ->
                 chamada.getArgument(1).equals("hash:" + chamada.getArgument(0)));
@@ -92,27 +101,38 @@ class MinhaSenhaServiceTest {
         assertThat(usuario.getSenha()).isEqualTo("hash:NovaSenha1");
         verify(usuarios).flush();
         verify(sessoes).encerrarDoUsuarioAoConfirmar(usuario.getId());
+        verify(limites, times(4)).limparTrocaDeSenha(usuario.getId());
+        verify(limites, never()).devolverTrocaDeSenha(any());
     }
 
     @Test
-    void bloqueiaAposCincoErrosDaSenhaAtual() {
-        for (int erro = 0; erro < SegurancaConst.FALHAS_NA_TROCA_DE_SENHA; erro++) {
-            assertThatThrownBy(() -> servico.alterar(troca("Errada123", "NovaSenha1")))
-                    .hasMessageContaining("atual não confere");
-        }
+    void erroDaSenhaAtualFicaContado() {
+        assertThatThrownBy(() -> servico.alterar(troca("Errada123", "NovaSenha1")))
+                .hasMessageContaining("atual não confere");
+
+        verify(limites).reservarTrocaDeSenha(usuario.getId());
+        verify(limites, never()).devolverTrocaDeSenha(any());
+        verify(limites, never()).limparTrocaDeSenha(anyLong());
+    }
+
+    @Test
+    void bloqueadaNaoConfereASenha() {
+        when(limites.reservarTrocaDeSenha(usuario.getId())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servico.alterar(troca(SENHA, "NovaSenha1")))
                 .isInstanceOf(NegocioException.class).hasMessage(SegurancaConst.MENSAGEM_TROCA_BLOQUEADA);
         assertThat(usuario.getSenha()).isEqualTo("hash:" + SENHA);
+        verify(usuarios, never()).findById(any());
+        verify(conferencia, never()).confere(anyString(), anyString());
     }
 
     @Test
     void servicoOcupadoNaoContaComoErro() {
         when(conferencia.confere(anyString(), anyString())).thenThrow(new AuthenticationServiceException("ocupado"));
-        for (int vez = 0; vez <= SegurancaConst.FALHAS_NA_TROCA_DE_SENHA; vez++) {
-            assertThatThrownBy(() -> servico.alterar(troca(SENHA, "NovaSenha1")))
-                    .isInstanceOf(NegocioException.class).hasMessage(SegurancaConst.MENSAGEM_OCUPADO);
-        }
+        assertThatThrownBy(() -> servico.alterar(troca(SENHA, "NovaSenha1")))
+                .isInstanceOf(NegocioException.class).hasMessage(SegurancaConst.MENSAGEM_OCUPADO);
+        verify(limites).devolverTrocaDeSenha(reserva);
+        verify(limites, never()).limparTrocaDeSenha(anyLong());
         doAnswer(chamada -> chamada.getArgument(1).equals("hash:" + chamada.getArgument(0)))
                 .when(conferencia).confere(anyString(), anyString());
 

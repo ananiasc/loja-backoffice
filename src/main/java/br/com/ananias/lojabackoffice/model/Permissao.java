@@ -8,10 +8,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 @Entity
 @Immutable
 @Table(name = "permissao")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "permissao_aud", schema = "auditoria_backoffice")
 public class Permissao {
 
     @Id

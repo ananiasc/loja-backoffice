@@ -4,36 +4,40 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "cliente", schema = "public")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "cliente_aud", schema = "auditoria")
 public class Cliente {
 
     @Id
-    @Column(insertable = false, updatable = false)
+    @Column(updatable = false)
     private Long id;
 
-    @Column(nullable = false, length = 120, insertable = false, updatable = false)
+    @Column(nullable = false, length = 120, updatable = false)
     private String nome;
 
-    @Column(nullable = false, length = 254, insertable = false, updatable = false)
+    @Column(nullable = false, length = 254, updatable = false)
     private String email;
 
-    @Column(name = "criado_em", nullable = false, insertable = false, updatable = false)
+    @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
-    @Column(nullable = false, insertable = false)
+    @Column(nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "motivo_bloqueio", length = 500, insertable = false)
+    @Column(name = "motivo_bloqueio", length = 500)
     private String motivoBloqueio;
 
-    @Column(name = "data_bloqueio", insertable = false)
+    @Column(name = "data_bloqueio")
     private Instant dataBloqueio;
 
-    @Column(name = "usuario_bloqueio", insertable = false)
+    @Column(name = "usuario_bloqueio")
     private Long usuarioBloqueio;
 
     protected Cliente() {

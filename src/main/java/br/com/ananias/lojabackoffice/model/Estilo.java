@@ -11,9 +11,13 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 @Entity
 @Table(name = "estilo", schema = "public")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "estilo_aud", schema = "auditoria")
 public class Estilo extends Auditado {
 
     @Id

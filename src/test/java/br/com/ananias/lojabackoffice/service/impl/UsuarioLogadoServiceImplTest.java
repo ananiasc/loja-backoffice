@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.UsuarioLogadoFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.UsuarioLogadoListaDTO;
@@ -48,7 +48,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class UsuarioLogadoServiceTest {
+class UsuarioLogadoServiceImplTest {
 
     @Mock
     private SessionRegistry registro;
@@ -57,12 +57,12 @@ class UsuarioLogadoServiceTest {
     private UsuarioRepository usuarios;
 
     private final List<Object> principais = new ArrayList<>();
-    private UsuarioLogadoService servico;
+    private UsuarioLogadoServiceImpl servico;
 
     @BeforeEach
     void montar() {
         Acesso acesso = new Acesso();
-        servico = new UsuarioLogadoService(registro, usuarios, acesso, new Concessao(acesso),
+        servico = new UsuarioLogadoServiceImpl(registro, usuarios, acesso, new Concessao(acesso),
                 Validation.buildDefaultValidatorFactory().getValidator());
         when(registro.getAllPrincipals()).thenReturn(principais);
         when(registro.getAllSessions(any(), eq(false))).thenReturn(List.of());

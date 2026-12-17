@@ -48,6 +48,18 @@ tabelas criadas aqui, com `ddl-auto: validate`.
 - As migrações ficam em `src/main/resources/db/migration`, no formato `V0.x.y__descricao_snake_case.sql`, e constroem
   e evoluem a estrutura do banco (tabelas, colunas, índices e as permissões do painel) dos schemas `public` e
   `backoffice`.
+- Toda mudança nas tabelas do projeto fica no histórico do Hibernate Envers, com uma coluna `<propriedade>_mod` que
+  diz o que mudou em cada revisão. As tabelas de `public` têm a sua `<tabela>_aud` no schema `auditoria`, e as de
+  `backoffice`, no schema `auditoria_backoffice`, separadas para que o acesso a um lado não dê acesso ao outro. As
+  revisões (número, data e hora e o login do usuário do painel, nulo sem sessão) ficam em `auditoria_backoffice.revinfo`.
+  `versao` e as colunas de senha não entram no histórico.
+- **Toda escrita passa pela entidade**, pelo JPA (e por isso pelo Envers): nada de `update`/`delete` em SQL nativo,
+  JPQL com `@Modifying`, `executeUpdate` ou `JdbcTemplate`. Consulta nativa só de leitura pode. Até a troca de tema da
+  Aparência carrega o usuário e muda o campo na entidade, somando a versão e gerando revisão.
+- **Regra permanente:** toda tabela nova em `public` nasce com a sua `_aud` em `auditoria`, e toda tabela nova em
+  `backoffice` com a sua em `auditoria_backoffice`, na mesma migração. Quem grava a entidade (backoffice ou backend) a
+  anota com `@Audited(withModifiedFlag = true)` e `@AuditTable` com o schema explícito. Ex.: quando vier `pedido`,
+  gravado pelo backend, a migração daqui cria `public.pedido` e `auditoria.pedido_aud`.
 - Versão das migrações até o lançamento da 1.0.0: `0.x.y`. Evolução do banco (tabela, coluna, índice, dado novo de
   estrutura) sobe o `x` e zera o `y` (depois da `0.4.0` vem a `0.5.0`); correção de bug no banco sobe o `y` (`0.4.1`).
 - Para mudar a estrutura do banco, crie uma migração nova aqui, com a versão seguinte. Nunca edite uma migração já aplicada.
@@ -157,8 +169,9 @@ O nome de cada arquivo diz de qual componente ele é e é único no projeto; a p
 
 1. Permissões `<COISA>_VISUALIZAR`, `_INCLUIR`, `_ALTERAR` e `_EXCLUIR` numa migração nova e em
    `model/CodigoPermissao`.
-2. Service com `listar`, `detalhar(id)`, `paraIncluir()`, `paraAlterar(id)`, `incluir`, `alterar` e `excluir(id)`.
-   Cada método começa com `acesso.exigir(...)` da sua permissão e recarrega o registro pelo id; `alterar` usa o
+2. Service em duas partes: a interface `service/<Coisa>Service`, com `listar`, `detalhar(id)`, `paraIncluir()`,
+   `paraAlterar(id)`, `incluir`, `alterar` e `excluir(id)`, e a implementação `service/impl/<Coisa>ServiceImpl`, com
+   `@Service` e `@Transactional`; quem usa depende da interface. Cada método começa com `acesso.exigir(...)` da sua permissão e recarrega o registro pelo id; `alterar` usa o
    registro carregado, confere a versão (`@Version`) e só então os dados.
 3. Um bean `@ViewScoped` por página, com o nome da página (`app/produtos.xhtml` → `controller/ProdutosBean`), com
    a lista, `selecionado` (visualizar) e `form` (incluir e alterar). Ações recebem a linha da tabela e chamam o service pelo id; erro de negócio ao salvar vai
@@ -174,10 +187,15 @@ O nome de cada arquivo diz de qual componente ele é e é único no projeto; a p
 ## Pacotes
 
 Pacotes são camadas, com nome em inglês; classes, métodos e campos em português, como no `loja-backend`:
-`config`, `controller` (beans JSF), `dto`, `enums` (tipos fixos, como o de seção e o de arquivo de imagem), `event`
-(eventos de domínio, como `ImagemTrocada`), `exception`, `lazy` (os `LazyDataModel` das tabelas paginadas),
-`listener` (quem trata os eventos depois do commit ou do rollback), `model`, `repository`, `service`, `security` (e
-`security/login`), `specifications` (filtros e ordenação das listagens) e `util`. Nos testes Java, as entidades em memória dos testes de service ficam em `support`. Os testes de tela não são Java: ficam na pasta `e2e/` na raiz do projeto.
+`config` (configurações do Spring e o `PrimeiroAdministradorConfig`, que na subida chama
+`UsuarioService.criarPrimeiroAdministrador`), `controller` (beans JSF), `dto` (dados que entram e saem dos services,
+inclusive as reservas de tentativa), `enums` (tipos fixos, como o de seção e o de arquivo de imagem), `event` (eventos
+de domínio, como `ImagemTrocada`), `exception`, `lazy` (os `LazyDataModel` das tabelas paginadas), `listener` (quem
+trata os eventos depois do commit ou do rollback, e o listener de revisão do Envers), `model`, `repository`,
+`service` (só as interfaces `*Service`), `service/impl` (as implementações `<Nome>ServiceImpl`, e em
+`service/impl/tentativa` a mecânica das janelas de tentativas usada pelo `LimiteDeTentativasServiceImpl`), `security`
+(e `security/login`, só o que é do Spring Security), `specifications` (filtros e ordenação das listagens) e `util`
+(funções puras, como `SlugUtil`, `ImagemUtil` e `TemaUtil`). Nos testes Java, as entidades em memória dos testes de service ficam em `support`. Os testes de tela não são Java: ficam na pasta `e2e/` na raiz do projeto.
 
 ## Monitoramento
 
@@ -190,7 +208,7 @@ Pacotes são camadas, com nome em inglês; classes, métodos e campos em portugu
 ./mvnw test
 ```
 
-Roda os testes de service e de regra (senha, formato de login, tentativas, conferência de senha, specifications, o
+Roda os testes de service e de regra (senha, formato de login, limite de tentativas, conferência de senha, specifications, o
 `ImagemListener`)
 com Mockito: repositories, `SessionRegistry` e demais dependências mockados, sem Spring e sem banco. `Acesso`,
 `Concessao` e o `Validator` são os reais, porque são a regra de permissão e de validação que o teste confere.
@@ -204,7 +222,8 @@ Ficam em `e2e/`, na raiz do projeto, ao lado de `src/` e do `pom.xml`: um projet
 Maven (`./mvnw verify` não roda E2E). A cada rodada o `global-setup` encerra o processo java que estiver na porta de
 `E2E_BASE_URL`, sobe a aplicação com `./mvnw spring-boot:run` nessa porta, apontando para o banco do `.env`, e roda
 `sql/limpar-cenario-e2e.sql`, que apaga os usuários (`e2e.`), os perfis, produtos, categorias, seções (com os itens) e
-estilos (`e2e `) e os clientes (`e2e.*@teste.invalid`) de teste, e depois as imagens `e2e-` do bucket; o
+estilos (`e2e `) e os clientes (`e2e.*@teste.invalid`) de teste, com as linhas de auditoria deles e as revisões
+que ficam vazias, e depois as imagens `e2e-` do bucket; o
 `global-teardown` limpa de novo (banco e bucket), falha se sobrar imagem `e2e-` e derruba a aplicação.
 
 **Pré-requisitos:** Node 20 ou mais novo, `psql` no `PATH`, um PostgreSQL acessível e a porta de `E2E_BASE_URL` livre

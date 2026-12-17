@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.QuantidadeDeProdutosDTO;
 import br.com.ananias.lojabackoffice.dto.SecaoFiltroDTO;
@@ -55,7 +55,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class SecaoServiceTest {
+class SecaoServiceImplTest {
 
     @Mock
     private SecaoRepository secoes;
@@ -63,13 +63,13 @@ class SecaoServiceTest {
     @Mock
     private ProdutoRepository produtos;
 
-    private SecaoService servico;
+    private SecaoServiceImpl servico;
 
     private final List<Produto> catalogo = new ArrayList<>();
 
     @BeforeEach
     void montar() {
-        servico = new SecaoService(secoes, produtos, new Acesso(),
+        servico = new SecaoServiceImpl(secoes, produtos, new Acesso(),
                 Validation.buildDefaultValidatorFactory().getValidator());
         when(secoes.saveAndFlush(any(Secao.class))).thenAnswer(chamada -> chamada.getArgument(0));
         when(produtos.buscarComCategoria(anyCollection())).thenAnswer(chamada -> catalogo.stream()

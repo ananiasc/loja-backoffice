@@ -1,11 +1,13 @@
 package br.com.ananias.lojabackoffice.security.login;
 
+import br.com.ananias.lojabackoffice.dto.ReservaDeLogin;
 import br.com.ananias.lojabackoffice.model.Usuario;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
 import br.com.ananias.lojabackoffice.security.Autoridades;
 import br.com.ananias.lojabackoffice.security.RegraDeSenha;
 import br.com.ananias.lojabackoffice.security.SegurancaConst;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
+import br.com.ananias.lojabackoffice.service.LimiteDeTentativasService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationServiceException;
@@ -15,7 +17,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Component;
 
-import java.time.Clock;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -28,14 +29,13 @@ public class AutenticadorLogin implements AuthenticationManager {
 
     private final UsuarioRepository usuarios;
     private final ConferenciaSenha conferenciaSenha;
-    private final ContadorDeTentativas<String> falhasPorIp;
-    private final ContadorDeTentativas<OrigemDoLogin> falhasPorLogin;
+    private final LimiteDeTentativasService limites;
 
-    public AutenticadorLogin(UsuarioRepository usuarios, ConferenciaSenha conferenciaSenha, Clock relogio) {
+    public AutenticadorLogin(UsuarioRepository usuarios, ConferenciaSenha conferenciaSenha,
+                             LimiteDeTentativasService limites) {
         this.usuarios = usuarios;
         this.conferenciaSenha = conferenciaSenha;
-        this.falhasPorIp = new ContadorDeTentativas<>(regra(SegurancaConst.FALHAS_POR_IP), relogio);
-        this.falhasPorLogin = new ContadorDeTentativas<>(regra(SegurancaConst.FALHAS_POR_LOGIN_E_IP), relogio);
+        this.limites = limites;
     }
 
     @Override
@@ -43,17 +43,14 @@ public class AutenticadorLogin implements AuthenticationManager {
         String login = Usuario.normalizarLogin(textoDe(pedido.getPrincipal()));
         String senha = textoDe(pedido.getCredentials());
         String ip = ipDe(pedido);
-        OrigemDoLogin origem = new OrigemDoLogin(login, ip);
 
-        ReservaDeTentativa doIp = falhasPorIp.reservar(ip).orElse(null);
-        if (doIp == null) {
+        ReservaDeLogin reserva = limites.reservarLogin(login, ip);
+        if (reserva.bloqueadaPeloIp()) {
             log.info("Login recusado para '{}' de {}: bloqueado temporariamente por falhas do IP.", paraLog(login),
                     paraLog(ip));
             throw new BadCredentialsException(SegurancaConst.MENSAGEM_FALHA);
         }
-        ReservaDeTentativa doLogin = falhasPorLogin.reservar(origem).orElse(null);
-        if (doLogin == null) {
-            doIp.devolver();
+        if (reserva.bloqueadaPeloLogin()) {
             log.info("Login recusado para '{}' de {}: bloqueado temporariamente por falhas do usuário.",
                     paraLog(login), paraLog(ip));
             throw new BadCredentialsException(SegurancaConst.MENSAGEM_FALHA);
@@ -63,13 +60,11 @@ public class AutenticadorLogin implements AuthenticationManager {
         try {
             usuario = conferir(login, senha);
         } catch (AuthenticationServiceException e) {
-            doLogin.devolver();
-            doIp.devolver();
+            limites.devolverLogin(reserva);
             log.warn("Login recusado para '{}': sem vaga para conferir a senha.", paraLog(login));
             throw e;
         }
-        falhasPorLogin.limpar(origem);
-        doIp.devolver();
+        limites.limparLogin(reserva);
         log.info("Login aceito para '{}' de {}.", paraLog(login), paraLog(ip));
         return UsernamePasswordAuthenticationToken.authenticated(usuario, null, usuario.getAuthorities());
     }
@@ -114,14 +109,6 @@ public class AutenticadorLogin implements AuthenticationManager {
     private static BadCredentialsException falha(String login, String motivo) {
         log.info("Login recusado para '{}': {}.", paraLog(login), motivo);
         return new BadCredentialsException(SegurancaConst.MENSAGEM_FALHA);
-    }
-
-    private static RegraDeTentativas regra(int limite) {
-        RegraDeTentativas regra = new RegraDeTentativas();
-        regra.setLimite(limite);
-        regra.setJanela(SegurancaConst.JANELA_DE_FALHAS);
-        regra.setMaximoDeEntradas(SegurancaConst.MAXIMO_DE_ENTRADAS);
-        return regra;
     }
 
     private static String textoDe(Object valor) {

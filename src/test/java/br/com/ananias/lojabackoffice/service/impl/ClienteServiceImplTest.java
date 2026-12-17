@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.ClienteFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ClienteListaDTO;
@@ -14,7 +14,6 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
@@ -30,9 +29,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.repository.Repository;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -55,7 +56,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class ClienteServiceTest {
+class ClienteServiceImplTest {
 
     @Mock
     private ClienteRepository clientes;
@@ -75,11 +76,11 @@ class ClienteServiceTest {
     @Mock
     private Expression<String> minusculo;
 
-    private ClienteService servico;
+    private ClienteServiceImpl servico;
 
     @BeforeEach
     void montar() {
-        servico = new ClienteService(clientes, new Acesso(), Validation.buildDefaultValidatorFactory().getValidator());
+        servico = new ClienteServiceImpl(clientes, new Acesso(), Validation.buildDefaultValidatorFactory().getValidator());
         when(clientes.findAll(any(Specification.class), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
         when(root.get(anyString())).thenReturn(caminho);
         when(cb.lower(any())).thenReturn(minusculo);
@@ -305,10 +306,9 @@ class ClienteServiceTest {
 
         assertThat(gravaveis).containsExactlyInAnyOrder("ativo", "motivoBloqueio", "dataBloqueio", "usuarioBloqueio");
         assertThat(todos).noneMatch(nome -> nome.toLowerCase().contains("senha"));
-        assertThat(Arrays.stream(Cliente.class.getDeclaredFields())
-                .filter(campo -> campo.isAnnotationPresent(Column.class))
-                .filter(campo -> campo.getAnnotation(Column.class).insertable()))
-                .isEmpty();
+        assertThat(Repository.class).isAssignableFrom(ClienteRepository.class);
+        assertThat(Arrays.stream(ClienteRepository.class.getMethods()).map(Method::getName))
+                .noneMatch(nome -> nome.startsWith("save") || nome.startsWith("persist"));
     }
 
     private static Usuario entrarCom(CodigoPermissao... codigos) {

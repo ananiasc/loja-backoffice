@@ -46,8 +46,17 @@ test.describe.serial('Aparência', () => {
 
       const depois = cenario.temaDoUsuario(quemEscolhe);
       expect(depois.tema).toBe(ESCOLHIDO);
-      expect(depois.versao, 'preferência não soma a versão').toBe(antes.versao);
-      expect(depois.alteracao, 'preferência não mexe na auditoria').toBe(antes.alteracao);
+      expect(depois.versao, 'o tema é gravado pela entidade').toBe(antes.versao + 1);
+      expect(cenario.auditoriaDoTema(quemEscolhe)).toEqual([{
+        revtype: 1,
+        login: quemEscolhe.login,
+        tema: ESCOLHIDO,
+        tema_mod: true,
+        nome_mod: false,
+        ativo_mod: false,
+        perfis_mod: false,
+      }]);
+      expect(cenario.auditoriaDoTema(outro)).toEqual([]);
 
       await sair(page);
       await expect(tema(page, PADRAO)).toHaveCount(1);

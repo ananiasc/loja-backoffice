@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.config.ImagensProperties;
 import br.com.ananias.lojabackoffice.dto.ArquivoHigienizado;
@@ -15,6 +15,7 @@ import br.com.ananias.lojabackoffice.model.Produto;
 import br.com.ananias.lojabackoffice.repository.CategoriaRepository;
 import br.com.ananias.lojabackoffice.repository.ProdutoRepository;
 import br.com.ananias.lojabackoffice.security.Acesso;
+import br.com.ananias.lojabackoffice.util.ImagemUtil;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +63,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class ProdutoServiceTest {
+class ProdutoServiceImplTest {
 
     @Mock
     private ProdutoRepository produtos;
@@ -78,7 +79,7 @@ class ProdutoServiceTest {
 
     private final Categoria camisetas = categoria("Camisetas");
     private final Categoria bermudas = categoria("Bermudas");
-    private ProdutoService servico;
+    private ProdutoServiceImpl servico;
 
     @BeforeEach
     void montar() {
@@ -87,9 +88,9 @@ class ProdutoServiceTest {
         propriedades.setBucket("loja-imagens");
         propriedades.setChaveAcesso("acesso");
         propriedades.setChaveSecreta("secreta");
-        servico = new ProdutoService(produtos, categorias, new Acesso(),
-                Validation.buildDefaultValidatorFactory().getValidator(), new ArquivoService(),
-                new ImagemService(s3, propriedades), eventos);
+        servico = new ProdutoServiceImpl(produtos, categorias, new Acesso(),
+                Validation.buildDefaultValidatorFactory().getValidator(), new ArquivoServiceImpl(),
+                new ImagemServiceImpl(s3, propriedades), eventos);
         when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
                 .thenReturn(PutObjectResponse.builder().build());
         when(categorias.findById(camisetas.getId())).thenReturn(Optional.of(camisetas));
@@ -352,7 +353,7 @@ class ProdutoServiceTest {
         PutObjectRequest segundo = enviados.getAllValues().get(1);
         assertThat(primeiro.bucket()).isEqualTo("loja-imagens");
         assertThat(primeiro.key()).matches("camisa-acao-nandu-2026-[a-z0-9]{8}\\.png")
-                .matches(ImagemService.NOME_VALIDO);
+                .matches(ImagemUtil.NOME_VALIDO);
         assertThat(primeiro.contentType()).isEqualTo("image/png");
         assertThat(segundo.key()).matches("camisa-acao-nandu-2026-[a-z0-9]{8}\\.avif")
                 .isNotEqualTo(primeiro.key());

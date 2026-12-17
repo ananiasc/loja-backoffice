@@ -157,8 +157,9 @@ O nome de cada arquivo diz de qual componente ele é e é único no projeto; a p
 
 1. Permissões `<COISA>_VISUALIZAR`, `_INCLUIR`, `_ALTERAR` e `_EXCLUIR` numa migração nova e em
    `model/CodigoPermissao`.
-2. Service com `listar`, `detalhar(id)`, `paraIncluir()`, `paraAlterar(id)`, `incluir`, `alterar` e `excluir(id)`.
-   Cada método começa com `acesso.exigir(...)` da sua permissão e recarrega o registro pelo id; `alterar` usa o
+2. Service em duas partes: a interface `service/<Coisa>Service`, com `listar`, `detalhar(id)`, `paraIncluir()`,
+   `paraAlterar(id)`, `incluir`, `alterar` e `excluir(id)`, e a implementação `service/impl/<Coisa>ServiceImpl`, com
+   `@Service` e `@Transactional`; quem usa depende da interface. Cada método começa com `acesso.exigir(...)` da sua permissão e recarrega o registro pelo id; `alterar` usa o
    registro carregado, confere a versão (`@Version`) e só então os dados.
 3. Um bean `@ViewScoped` por página, com o nome da página (`app/produtos.xhtml` → `controller/ProdutosBean`), com
    a lista, `selecionado` (visualizar) e `form` (incluir e alterar). Ações recebem a linha da tabela e chamam o service pelo id; erro de negócio ao salvar vai
@@ -174,10 +175,15 @@ O nome de cada arquivo diz de qual componente ele é e é único no projeto; a p
 ## Pacotes
 
 Pacotes são camadas, com nome em inglês; classes, métodos e campos em português, como no `loja-backend`:
-`config`, `controller` (beans JSF), `dto`, `enums` (tipos fixos, como o de seção e o de arquivo de imagem), `event`
-(eventos de domínio, como `ImagemTrocada`), `exception`, `lazy` (os `LazyDataModel` das tabelas paginadas),
-`listener` (quem trata os eventos depois do commit ou do rollback), `model`, `repository`, `service`, `security` (e
-`security/login`), `specifications` (filtros e ordenação das listagens) e `util`. Nos testes Java, as entidades em memória dos testes de service ficam em `support`. Os testes de tela não são Java: ficam na pasta `e2e/` na raiz do projeto.
+`config` (configurações do Spring e o `PrimeiroAdministradorConfig`, que na subida chama
+`UsuarioService.criarPrimeiroAdministrador`), `controller` (beans JSF), `dto` (dados que entram e saem dos services,
+inclusive as reservas de tentativa), `enums` (tipos fixos, como o de seção e o de arquivo de imagem), `event` (eventos
+de domínio, como `ImagemTrocada`), `exception`, `lazy` (os `LazyDataModel` das tabelas paginadas), `listener` (quem
+trata os eventos depois do commit ou do rollback), `model`, `repository`,
+`service` (só as interfaces `*Service`), `service/impl` (as implementações `<Nome>ServiceImpl`, e em
+`service/impl/tentativa` a mecânica das janelas de tentativas usada pelo `LimiteDeTentativasServiceImpl`), `security`
+(e `security/login`, só o que é do Spring Security), `specifications` (filtros e ordenação das listagens) e `util`
+(funções puras, como `SlugUtil`, `ImagemUtil` e `TemaUtil`). Nos testes Java, as entidades em memória dos testes de service ficam em `support`. Os testes de tela não são Java: ficam na pasta `e2e/` na raiz do projeto.
 
 ## Monitoramento
 
@@ -190,7 +196,7 @@ Pacotes são camadas, com nome em inglês; classes, métodos e campos em portugu
 ./mvnw test
 ```
 
-Roda os testes de service e de regra (senha, formato de login, tentativas, conferência de senha, specifications, o
+Roda os testes de service e de regra (senha, formato de login, limite de tentativas, conferência de senha, specifications, o
 `ImagemListener`)
 com Mockito: repositories, `SessionRegistry` e demais dependências mockados, sem Spring e sem banco. `Acesso`,
 `Concessao` e o `Validator` são os reais, porque são a regra de permissão e de validação que o teste confere.

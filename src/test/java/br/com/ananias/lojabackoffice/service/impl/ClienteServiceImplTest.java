@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.ClienteFiltroDTO;
 import br.com.ananias.lojabackoffice.dto.ClienteListaDTO;
@@ -14,7 +14,6 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
@@ -55,7 +54,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class ClienteServiceTest {
+class ClienteServiceImplTest {
 
     @Mock
     private ClienteRepository clientes;
@@ -75,11 +74,11 @@ class ClienteServiceTest {
     @Mock
     private Expression<String> minusculo;
 
-    private ClienteService servico;
+    private ClienteServiceImpl servico;
 
     @BeforeEach
     void montar() {
-        servico = new ClienteService(clientes, new Acesso(), Validation.buildDefaultValidatorFactory().getValidator());
+        servico = new ClienteServiceImpl(clientes, new Acesso(), Validation.buildDefaultValidatorFactory().getValidator());
         when(clientes.findAll(any(Specification.class), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
         when(root.get(anyString())).thenReturn(caminho);
         when(cb.lower(any())).thenReturn(minusculo);

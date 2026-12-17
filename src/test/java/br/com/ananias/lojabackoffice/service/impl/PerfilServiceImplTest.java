@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.GrupoDePermissoes;
 import br.com.ananias.lojabackoffice.dto.ItemDePermissao;
@@ -12,6 +12,7 @@ import br.com.ananias.lojabackoffice.repository.PermissaoRepository;
 import br.com.ananias.lojabackoffice.repository.UsuarioRepository;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.Concessao;
+import br.com.ananias.lojabackoffice.service.UsuarioLogadoService;
 import br.com.ananias.lojabackoffice.support.EntidadesEmMemoria;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
@@ -51,7 +52,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class PerfilServiceTest {
+class PerfilServiceImplTest {
 
     @Mock
     private PerfilRepository perfis;
@@ -66,12 +67,12 @@ class PerfilServiceTest {
     private UsuarioLogadoService sessoes;
 
     private final List<Perfil> cadastrados = new ArrayList<>();
-    private PerfilService servico;
+    private PerfilServiceImpl servico;
 
     @BeforeEach
     void montar() {
         Acesso acesso = new Acesso();
-        servico = new PerfilService(perfis, usuarios, new CatalogoDePermissoes(permissoes), acesso,
+        servico = new PerfilServiceImpl(perfis, usuarios, new PermissaoServiceImpl(permissoes), acesso,
                 new Concessao(acesso), sessoes, Validation.buildDefaultValidatorFactory().getValidator());
         when(permissoes.findAllComPai()).thenReturn(EntidadesEmMemoria.todasAsPermissoes());
         when(permissoes.findByCodigoIn(anyCollection())).thenAnswer(chamada ->

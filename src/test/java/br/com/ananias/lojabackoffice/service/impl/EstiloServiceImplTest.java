@@ -1,4 +1,4 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.config.ImagensProperties;
 import br.com.ananias.lojabackoffice.dto.EstiloFiltroDTO;
@@ -9,6 +9,7 @@ import br.com.ananias.lojabackoffice.model.CodigoPermissao;
 import br.com.ananias.lojabackoffice.model.Estilo;
 import br.com.ananias.lojabackoffice.repository.EstiloRepository;
 import br.com.ananias.lojabackoffice.security.Acesso;
+import br.com.ananias.lojabackoffice.util.ImagemUtil;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,7 +52,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class EstiloServiceTest {
+class EstiloServiceImplTest {
 
     private static final String ENDERECO = "http://armazenamento:9000/loja-imagens/";
 
@@ -64,7 +65,7 @@ class EstiloServiceTest {
     @Mock
     private ApplicationEventPublisher eventos;
 
-    private EstiloService servico;
+    private EstiloServiceImpl servico;
 
     @BeforeEach
     void montar() {
@@ -73,8 +74,8 @@ class EstiloServiceTest {
         propriedades.setBucket("loja-imagens");
         propriedades.setChaveAcesso("acesso");
         propriedades.setChaveSecreta("secreta");
-        servico = new EstiloService(estilos, new Acesso(), Validation.buildDefaultValidatorFactory().getValidator(),
-                new ArquivoService(), new ImagemService(s3, propriedades), eventos);
+        servico = new EstiloServiceImpl(estilos, new Acesso(), Validation.buildDefaultValidatorFactory().getValidator(),
+                new ArquivoServiceImpl(), new ImagemServiceImpl(s3, propriedades), eventos);
         when(s3.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
                 .thenReturn(PutObjectResponse.builder().build());
         when(estilos.saveAndFlush(any(Estilo.class))).thenAnswer(chamada -> chamada.getArgument(0));
@@ -173,7 +174,7 @@ class EstiloServiceTest {
         servico.incluir(form);
 
         PutObjectRequest enviado = enviado();
-        assertThat(enviado.key()).matches("praia-[a-z0-9]{8}\\.png").matches(ImagemService.NOME_VALIDO);
+        assertThat(enviado.key()).matches("praia-[a-z0-9]{8}\\.png").matches(ImagemUtil.NOME_VALIDO);
         assertThat(enviado.bucket()).isEqualTo("loja-imagens");
         assertThat(gravado().getImagemUrl()).isEqualTo(ENDERECO + enviado.key());
         verify(eventos).publishEvent(new ImagemTrocada(enviado.key(), null));

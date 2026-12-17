@@ -4,6 +4,7 @@ import br.com.ananias.lojabackoffice.exception.NegocioException;
 import br.com.ananias.lojabackoffice.security.Acesso;
 import br.com.ananias.lojabackoffice.security.UsuarioLogado;
 import br.com.ananias.lojabackoffice.service.UsuarioService;
+import br.com.ananias.lojabackoffice.util.TemaUtil;
 import br.com.ananias.lojabackoffice.util.jsf.FacesUtil;
 import br.com.ananias.lojabackoffice.util.jsf.UtilMensagens;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ public class TemaBean implements Serializable {
     private final transient UsuarioService servico;
 
     private Long carregadoPara;
-    private String tema = UsuarioService.TEMA_PADRAO;
+    private String tema = TemaUtil.TEMA_PADRAO;
     private String escolha;
 
     public String aplicar() {
@@ -44,17 +45,17 @@ public class TemaBean implements Serializable {
     }
 
     public List<String> getTemas() {
-        return UsuarioService.TEMAS;
+        return TemaUtil.TEMAS;
     }
 
     public String getTema() {
         Optional<UsuarioLogado> usuario = acesso.usuario();
         if (usuario.isEmpty()) {
-            return UsuarioService.TEMA_PADRAO;
+            return TemaUtil.TEMA_PADRAO;
         }
         if (!Objects.equals(carregadoPara, usuario.get().getId())) {
             carregadoPara = usuario.get().getId();
-            tema = UsuarioService.temaOuPadrao(usuario.get().getTema());
+            tema = TemaUtil.temaOuPadrao(usuario.get().getTema());
         }
         return tema;
     }

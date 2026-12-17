@@ -1,7 +1,7 @@
 package br.com.ananias.lojabackoffice.dto;
 
 import br.com.ananias.lojabackoffice.model.Estilo;
-import br.com.ananias.lojabackoffice.service.ImagemService;
+import br.com.ananias.lojabackoffice.util.ImagemUtil;
 import lombok.Getter;
 
 import java.io.Serial;
@@ -25,7 +25,7 @@ public class EstiloListaDTO implements Serializable {
         this.ordem = estilo.getOrdem();
         this.nome = estilo.getNome();
         this.slug = estilo.getSlug();
-        this.nomeDaImagem = ImagemService.nomeDe(estilo.getImagemUrl());
+        this.nomeDaImagem = ImagemUtil.nomeDe(estilo.getImagemUrl());
         this.ativo = estilo.isAtivo();
     }
 }

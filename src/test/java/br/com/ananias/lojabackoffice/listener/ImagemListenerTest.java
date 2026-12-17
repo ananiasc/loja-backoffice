@@ -4,7 +4,7 @@ import br.com.ananias.lojabackoffice.config.ImagensProperties;
 import br.com.ananias.lojabackoffice.event.ImagemTrocada;
 import br.com.ananias.lojabackoffice.repository.EstiloRepository;
 import br.com.ananias.lojabackoffice.repository.ProdutoRepository;
-import br.com.ananias.lojabackoffice.service.ImagemService;
+import br.com.ananias.lojabackoffice.service.impl.ImagemServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,7 +49,7 @@ class ImagemListenerTest {
         propriedades.setBucket("loja-imagens");
         propriedades.setChaveAcesso("acesso");
         propriedades.setChaveSecreta("secreta");
-        listener = new ImagemListener(produtos, estilos, new ImagemService(s3, propriedades));
+        listener = new ImagemListener(produtos, estilos, new ImagemServiceImpl(s3, propriedades));
     }
 
     @Test

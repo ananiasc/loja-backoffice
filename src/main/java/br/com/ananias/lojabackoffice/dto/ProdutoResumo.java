@@ -1,7 +1,7 @@
 package br.com.ananias.lojabackoffice.dto;
 
 import br.com.ananias.lojabackoffice.model.Produto;
-import br.com.ananias.lojabackoffice.service.ImagemService;
+import br.com.ananias.lojabackoffice.util.ImagemUtil;
 import lombok.Getter;
 
 import java.io.Serial;
@@ -39,7 +39,7 @@ public class ProdutoResumo implements Serializable {
         this.estoque = produto.getEstoque();
         this.ativo = produto.isAtivo();
         this.nota = produto.getNota();
-        this.nomeDaImagem = ImagemService.nomeDe(produto.getImagemUrl());
+        this.nomeDaImagem = ImagemUtil.nomeDe(produto.getImagemUrl());
         this.inclusao = produto.getDataInclusao();
         this.alteracao = produto.getDataAlteracao();
     }

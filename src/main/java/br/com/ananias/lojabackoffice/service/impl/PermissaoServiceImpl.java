@@ -1,9 +1,10 @@
-package br.com.ananias.lojabackoffice.service;
+package br.com.ananias.lojabackoffice.service.impl;
 
 import br.com.ananias.lojabackoffice.dto.GrupoDePermissoes;
 import br.com.ananias.lojabackoffice.dto.ItemDePermissao;
 import br.com.ananias.lojabackoffice.model.Permissao;
 import br.com.ananias.lojabackoffice.repository.PermissaoRepository;
+import br.com.ananias.lojabackoffice.service.PermissaoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +20,12 @@ import java.util.function.Predicate;
 
 @Service
 @RequiredArgsConstructor
-public class CatalogoDePermissoes {
+public class PermissaoServiceImpl implements PermissaoService {
 
     private final PermissaoRepository repositorio;
 
     @Transactional(readOnly = true)
+    @Override
     public List<GrupoDePermissoes> grupos(Predicate<String> visivel, Collection<String> selecionados) {
         Map<Permissao, List<ItemDePermissao>> porGrupo = new LinkedHashMap<>();
         List<Permissao> todas = repositorio.findAllComPai();
@@ -49,6 +51,7 @@ public class CatalogoDePermissoes {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public Set<Permissao> folhas(Collection<String> codigos) {
         if (codigos.isEmpty()) {
             return Set.of();

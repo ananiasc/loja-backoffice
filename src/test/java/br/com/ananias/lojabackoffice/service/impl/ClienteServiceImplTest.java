@@ -29,9 +29,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.repository.Repository;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -304,10 +306,9 @@ class ClienteServiceImplTest {
 
         assertThat(gravaveis).containsExactlyInAnyOrder("ativo", "motivoBloqueio", "dataBloqueio", "usuarioBloqueio");
         assertThat(todos).noneMatch(nome -> nome.toLowerCase().contains("senha"));
-        assertThat(Arrays.stream(Cliente.class.getDeclaredFields())
-                .filter(campo -> campo.isAnnotationPresent(Column.class))
-                .filter(campo -> campo.getAnnotation(Column.class).insertable()))
-                .isEmpty();
+        assertThat(Repository.class).isAssignableFrom(ClienteRepository.class);
+        assertThat(Arrays.stream(ClienteRepository.class.getMethods()).map(Method::getName))
+                .noneMatch(nome -> nome.startsWith("save") || nome.startsWith("persist"));
     }
 
     private static Usuario entrarCom(CodigoPermissao... codigos) {

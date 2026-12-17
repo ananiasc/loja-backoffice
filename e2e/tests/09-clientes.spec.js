@@ -99,6 +99,18 @@ test.describe.serial('Clientes', () => {
       operador: operador.login });
     expect([bloqueado.nome, bloqueado.email, bloqueado.senhaHash]).toEqual([antes.nome, antes.email, antes.senhaHash]);
     expect(cenario.bloqueioDoCliente(eva).ativo).toBe(true);
+    expect(cenario.auditoriaDoCliente(dora)).toEqual([{
+      revtype: 1,
+      login: operador.login,
+      nome: dora.nome,
+      email: antes.email,
+      ativo: false,
+      motivo: 'Chargeback | cartão contestado',
+      nome_mod: false,
+      email_mod: false,
+      ativo_mod: true,
+      motivo_bloqueio_mod: true,
+    }]);
 
     await expect(linhas(page).nth(0).locator('.ui-tag')).toHaveText('Bloqueado');
     await abrirAcoes(page, 'lista:tabela:0:visualizar');

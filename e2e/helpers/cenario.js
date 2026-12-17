@@ -232,6 +232,44 @@ function imagemDoProduto(nome) {
   return url.substring(url.lastIndexOf('/') + 1);
 }
 
+function auditoriaDoProduto(nome) {
+  return banco.consultarJson(`select a.rev, a.revtype, r.login, a.nome, a.preco,
+      a.nome_mod, a.descricao_mod, a.preco_mod, a.preco_original_mod, a.estoque_mod, a.imagem_url_mod,
+      a.ativo_mod, a.categoria_mod, a.nota_mod, a.data_inclusao_mod, a.usuario_inclusao_mod,
+      a.data_alteracao_mod, a.usuario_alteracao_mod
+    from auditoria.produto_aud a
+      join auditoria_backoffice.revinfo r on r.rev = a.rev
+      join public.produto p on p.id = a.id
+    where p.nome = ${texto(nome)} and p.nome like ${PADROES_DE_TESTE['e2e %']}
+    order by a.rev`);
+}
+
+function auditoriaDoCliente(alvo) {
+  return banco.consultarJson(`select a.revtype, r.login, a.nome, a.email, a.ativo, a.motivo_bloqueio as motivo,
+      a.nome_mod, a.email_mod, a.ativo_mod, a.motivo_bloqueio_mod
+    from auditoria.cliente_aud a
+      join auditoria_backoffice.revinfo r on r.rev = a.rev
+    where a.id = ${id(alvo.id)} and a.email like ${PADROES_DE_TESTE['e2e.%@teste.invalid']}
+    order by a.rev`);
+}
+
+function auditoriaDoTema(alvo) {
+  return banco.consultarJson(`select a.revtype, r.login, a.tema, a.tema_mod, a.nome_mod, a.ativo_mod, a.perfis_mod
+    from auditoria_backoffice.usuario_aud a
+      join auditoria_backoffice.revinfo r on r.rev = a.rev
+    where a.login = ${texto(alvo.login)} and a.login like ${PADROES_DE_TESTE['e2e.%']}
+    order by a.rev`);
+}
+
+function auditoriaDaCategoria(nome) {
+  return banco.consultarJson(`select a.rev, a.revtype, r.login, a.nome, a.nome_mod, a.slug_mod, a.ativo_mod
+    from auditoria.categoria_aud a
+      join auditoria_backoffice.revinfo r on r.rev = a.rev
+      join public.categoria c on c.id = a.id
+    where c.nome = ${texto(nome)} and c.nome like ${PADROES_DE_TESTE['e2e %']}
+    order by a.rev`);
+}
+
 function usuarioNoBanco(login) {
   const [encontrado] = banco.consultarJson(`select u.nome, u.ativo,
       coalesce(bool_and(p.administrador), false) as administrador
@@ -249,6 +287,10 @@ function perfilNoBanco(alvo) {
 }
 
 module.exports = {
+  auditoriaDoProduto,
+  auditoriaDaCategoria,
+  auditoriaDoCliente,
+  auditoriaDoTema,
   unico,
   perfil,
   perfilChamado,

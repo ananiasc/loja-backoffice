@@ -297,20 +297,20 @@ class UsuarioServiceImplTest {
     }
 
     @Test
-    void temaGravaSoParaOUsuarioLogadoSemMexerNaVersaoNemNaAuditoria() {
+    void temaETrocadoNaEntidadeDoUsuarioLogado() {
         Usuario logado = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
-        Long versao = logado.getVersao();
+        Usuario outro = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
+        Usuario carregado = usuario(perfil(CodigoPermissao.APARENCIA_ALTERAR));
+        when(usuarios.findById(logado.getId())).thenReturn(Optional.of(carregado));
         comoUsuario(logado);
 
         servico.gravarTema("arya-blue");
 
-        verify(usuarios).gravarTema(logado.getId(), "arya-blue");
-        verify(usuarios, never()).saveAndFlush(any());
+        verify(usuarios).findById(logado.getId());
+        verify(usuarios).flush();
         verify(usuarios, never()).save(any());
-        verify(usuarios, never()).findById(anyLong());
-        assertThat(logado.getVersao()).isEqualTo(versao);
-        assertThat(logado.getDataAlteracao()).isNull();
-        assertThat(logado.getUsuarioAlteracao()).isNull();
+        assertThat(carregado.getTema()).isEqualTo("arya-blue");
+        assertThat(outro.getTema()).isNull();
     }
 
     @Test
@@ -326,7 +326,8 @@ class UsuarioServiceImplTest {
 
         EntidadesEmMemoria.sair();
         assertThatThrownBy(() -> servico.gravarTema("arya-blue")).isInstanceOf(AccessDeniedException.class);
-        verify(usuarios, never()).gravarTema(any(), any());
+        verify(usuarios, never()).findById(anyLong());
+        verify(usuarios, never()).flush();
     }
 
     @Test

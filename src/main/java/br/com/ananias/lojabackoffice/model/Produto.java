@@ -17,11 +17,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "produto", schema = "public")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "produto_aud", schema = "auditoria")
 public class Produto extends Auditado {
 
     @Id
@@ -68,8 +72,8 @@ public class Produto extends Auditado {
 
     @DecimalMin("0")
     @DecimalMax("5")
-    @Column(nullable = false, precision = 2, scale = 1, insertable = false, updatable = false)
-    private BigDecimal nota;
+    @Column(nullable = false, precision = 2, scale = 1, updatable = false)
+    private BigDecimal nota = BigDecimal.ZERO;
 
     public Long getId() {
         return id;

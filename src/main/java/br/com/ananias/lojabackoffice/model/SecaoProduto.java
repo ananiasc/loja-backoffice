@@ -9,9 +9,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
 
 @Entity
 @Table(name = "secao_produto", schema = "public")
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "secao_produto_aud", schema = "auditoria")
 public class SecaoProduto {
 
     @Id

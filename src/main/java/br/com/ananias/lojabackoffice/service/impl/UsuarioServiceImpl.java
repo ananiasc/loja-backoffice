@@ -266,7 +266,9 @@ public class UsuarioServiceImpl implements UsuarioService {
         if (tema == null || !TemaUtil.TEMAS.contains(tema)) {
             throw new NegocioException("Tema inválido.");
         }
-        usuarios.gravarTema(acesso.exigirUsuario().getId(), tema);
+        Usuario usuario = encontrar(acesso.exigirUsuario().getId());
+        usuario.setTema(tema);
+        usuarios.flush();
     }
 
     @Override
